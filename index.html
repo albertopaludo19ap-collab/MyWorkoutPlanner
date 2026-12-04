@@ -200,7 +200,7 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding-bottom: 4px;
     }
     .tab-btn {
@@ -224,6 +224,19 @@
       border-color: var(--purple-bright);
       color: #ffffff;
       box-shadow: 0 0 16px rgba(147, 51, 234, 0.35);
+    }
+
+    .quick-ecosystem-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
     .card {
@@ -250,6 +263,12 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
     }
 
     .stat-box {
@@ -284,12 +303,32 @@
       margin-bottom: 10px;
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
+    input[type="checkbox"] {
+      width: auto;
+      margin-bottom: 0;
+      accent-color: var(--purple-bright);
+    }
     input:focus, select:focus, textarea:focus {
       outline: none;
       border-color: var(--purple-bright);
       box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
     }
     textarea { min-height: 64px; resize: vertical; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
 
     .list-item {
       background: var(--card-2);
@@ -313,6 +352,11 @@
       color: #e9d5ff;
       margin-right: 6px;
       margin-top: 5px;
+    }
+    .badge-yellow {
+      background: var(--yellow-soft);
+      border-color: rgba(250, 204, 21, 0.45);
+      color: var(--yellow);
     }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .hidden { display: none !important; }
@@ -347,6 +391,28 @@
       border-color: var(--yellow);
       color: #09090b;
       font-weight: 700;
+    }
+
+    .timer-box {
+      background: var(--card-2);
+      border: 1px solid var(--purple-bright);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .timer-display {
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--yellow);
+      letter-spacing: 0.04em;
+      margin: 4px 0 8px;
+    }
+    .comparison-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
     }
   </style>
 </head>
@@ -402,21 +468,18 @@
         <button class="tab-btn" data-tab="history">Storico</button>
       </nav>
 
+      <!-- ACCESSO RAPIDO ECOSISTEMI IN ALTO -->
+      <section class="quick-ecosystem-bar" aria-label="Accesso rapido ecosistemi">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <a id="dashboardFoodBtn" href="https://myfoodplanner.vercel.app" class="btn btn-primary">
+            Piano alimentare
+          </a>
+          <button id="quickGoLogBtn" class="btn">🏋️ Registra serie oggi</button>
+        </div>
+      </section>
+
       <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-panel">
-        <div class="card">
-          <h2 class="font-editorial">Accesso rapido ecosistemi</h2>
-          <p class="muted" style="margin-bottom: 12px;">
-            Passa direttamente tra piano alimentare e sala pesi senza perdere la tua sessione.
-          </p>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <a id="dashboardFoodBtn" href="https://myfoodplanner.vercel.app" class="btn btn-primary">
-              🥗 Apri MyFoodPlanner (Dieta)
-            </a>
-            <button id="quickGoLogBtn" class="btn">🏋️ Registra serie oggi</button>
-          </div>
-        </div>
-
         <div class="grid-2" style="margin-bottom: 14px;">
           <div class="stat-box">
             <div class="stat-label">Serie registrate oggi</div>
@@ -468,16 +531,20 @@
                 <select id="planExerciseSelect"></select>
               </div>
               <div>
-                <label for="planSetsInput">Serie target</label>
-                <input id="planSetsInput" type="number" min="1" max="15" value="3" />
+                <label for="planSetsInput">Quantità serie target</label>
+                <input id="planSetsInput" type="number" min="1" max="20" value="3" />
               </div>
               <div>
-                <label for="planRepsInput">Ripetizioni target</label>
-                <input id="planRepsInput" type="text" value="8-12" placeholder="Es. 8-12 o 6+6" />
+                <label for="planRepsMinInput">Range ripetizioni — Minimo</label>
+                <input id="planRepsMinInput" type="number" min="1" max="100" value="4" placeholder="Es. 4" />
               </div>
               <div>
-                <label for="planRestInput">Recupero (sec)</label>
-                <input id="planRestInput" type="number" min="15" max="600" value="90" />
+                <label for="planRepsMaxInput">Range ripetizioni — Massimo</label>
+                <input id="planRepsMaxInput" type="number" min="1" max="100" value="8" placeholder="Es. 8" />
+              </div>
+              <div>
+                <label for="planRestInput">Recupero timer (sec)</label>
+                <input id="planRestInput" type="number" min="10" max="600" value="90" />
               </div>
             </div>
             <button id="addPlanItemBtn" class="btn btn-primary">Aggiungi esercizio alla sessione</button>
@@ -494,6 +561,13 @@
       <section id="tab-log" class="tab-panel hidden">
         <div class="card">
           <h2 class="font-editorial">Registra una serie</h2>
+
+          <div class="comparison-box">
+            <h3>Confronto serie precedenti</h3>
+            <div id="lastExerciseHint" class="muted">Seleziona un esercizio per confrontare carichi e ripetizioni.</div>
+            <div id="previousSetsList" style="margin-top: 8px;"></div>
+          </div>
+
           <div class="grid-2">
             <div>
               <label for="logDateInput">Data</label>
@@ -504,25 +578,67 @@
               <select id="logExerciseSelect"></select>
             </div>
             <div>
-              <label for="logSetInput">Numero serie</label>
+              <label for="logSetInput">Numero serie attuale</label>
               <input id="logSetInput" type="number" min="1" max="30" value="1" />
+            </div>
+            <div>
+              <label for="logTargetSetsInput">Quantità serie previste</label>
+              <input id="logTargetSetsInput" type="number" min="1" max="20" value="3" />
             </div>
             <div>
               <label for="logWeightInput">Carico (kg)</label>
               <input id="logWeightInput" type="number" step="0.5" min="0" placeholder="Es. 60" />
             </div>
             <div>
-              <label for="logRepsInput">Ripetizioni</label>
-              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 10" />
+              <label for="logRepsInput">Ripetizioni eseguite</label>
+              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 6" />
+            </div>
+            <div>
+              <label for="logRepRangeMinInput">Range rep Min</label>
+              <input id="logRepRangeMinInput" type="number" min="1" max="100" value="4" placeholder="Min" />
+            </div>
+            <div>
+              <label for="logRepRangeMaxInput">Range rep Max</label>
+              <input id="logRepRangeMaxInput" type="number" min="1" max="100" value="8" placeholder="Max" />
             </div>
             <div>
               <label for="logNotesInput">Note / sensazione</label>
               <input id="logNotesInput" type="text" placeholder="Es. ultima rep pulita, fermo 1s" />
             </div>
           </div>
-          <div id="lastExerciseHint" class="muted" style="margin-bottom: 10px;"></div>
+
+          <label class="checkbox-row" for="logUnilateralCheck">
+            <input id="logUnilateralCheck" type="checkbox" />
+            <span id="logUnilateralLabel">Mono-arto (mono braccio / mono gamba)</span>
+          </label>
+
+          <label class="checkbox-row" for="autoStartTimerCheck">
+            <input id="autoStartTimerCheck" type="checkbox" checked />
+            <span>Avvia automaticamente il timer di recupero dopo il salvataggio</span>
+          </label>
+
           <button id="saveLogBtn" class="btn btn-primary">Salva serie</button>
           <div id="logStatus" class="status-msg"></div>
+
+          <!-- TIMER RECUPERO E QUANTITA SERIE -->
+          <div class="timer-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="eyebrow">Timer recupero</span>
+              <span id="timerSetsProgress" class="badge badge-yellow">Serie 0 / 3</span>
+            </div>
+            <div id="restTimerDisplay" class="timer-display">01:30</div>
+            <div class="grid-3">
+              <div>
+                <label for="restDurationInput">Durata recupero (sec)</label>
+                <input id="restDurationInput" type="number" min="10" max="600" value="90" />
+              </div>
+              <div style="display: flex; align-items: flex-end; gap: 6px; margin-bottom: 10px;">
+                <button id="startTimerBtn" type="button" class="btn btn-primary" style="flex: 1; justify-content: center;">Avvia</button>
+                <button id="pauseTimerBtn" type="button" class="btn" style="flex: 1; justify-content: center;">Pausa</button>
+                <button id="resetTimerBtn" type="button" class="btn" style="justify-content: center;">Reset</button>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -533,7 +649,7 @@
           <div class="grid-2">
             <div>
               <label for="exNameInput">Nome esercizio</label>
-              <input id="exNameInput" type="text" placeholder="Es. French press Smith machine" />
+              <input id="exNameInput" type="text" placeholder="Es. Curl manubri o Leg extension" />
             </div>
             <div>
               <label for="exGroupInput">Distretto muscolare</label>
@@ -550,13 +666,35 @@
             </div>
             <div>
               <label for="exSubFocusInput">Sotto-zona / focus</label>
-              <input id="exSubFocusInput" type="text" placeholder="Es. Capo lungo, spessore, brachiale" />
+              <input id="exSubFocusInput" type="text" placeholder="Es. Capo lungo, spessore, quadricipiti" />
             </div>
             <div>
               <label for="exEquipInput">Attrezzatura</label>
-              <input id="exEquipInput" type="text" placeholder="Es. Smith machine, manubri, cavo" />
+              <input id="exEquipInput" type="text" placeholder="Es. Manubri, cavo, macchina" />
+            </div>
+            <div>
+              <label for="exDefaultSetsInput">Quantità serie standard</label>
+              <input id="exDefaultSetsInput" type="number" min="1" max="20" value="3" />
+            </div>
+            <div>
+              <label for="exDefaultRestInput">Recupero standard (sec)</label>
+              <input id="exDefaultRestInput" type="number" min="10" max="600" value="90" />
+            </div>
+            <div>
+              <label for="exRepMinInput">Range ripetizioni — Min</label>
+              <input id="exRepMinInput" type="number" min="1" max="100" value="4" />
+            </div>
+            <div>
+              <label for="exRepMaxInput">Range ripetizioni — Max</label>
+              <input id="exRepMaxInput" type="number" min="1" max="100" value="8" />
             </div>
           </div>
+
+          <label class="checkbox-row" for="exUnilateralInput">
+            <input id="exUnilateralInput" type="checkbox" />
+            <span id="exUnilateralLabel">Mono-arto (mono braccio per braccia / mono gamba per gambe)</span>
+          </label>
+
           <label for="exNotesInput">Note esecuzione</label>
           <textarea id="exNotesInput" placeholder="Dettagli tecnici, angoli, setup..."></textarea>
           <button id="addExerciseBtn" class="btn btn-primary">Salva esercizio</button>
