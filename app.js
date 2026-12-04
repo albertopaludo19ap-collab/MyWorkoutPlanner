@@ -1,9 +1,11 @@
-// Inserisci qui gli stessi valori usati in MyFoodPlanner
-const SUPABASE_URL = "https://myworkoutplanner.vercel.app";
-const SUPABASE_ANON_KEY = "INSERISCI_QUI_LA_TUA_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://fbuvknnpcqzusddjukgx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_BUW6AcGy64MurZWGyQeiPw_611HI7ul";
 const FOOD_APP_URL = "https://myfoodplanner.vercel.app";
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb =
+  window.supabase && typeof window.supabase.createClient === "function"
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    : null;
 
 const state = {
   user: null,
@@ -16,6 +18,12 @@ const state = {
 };
 
 const el = (id) => document.getElementById(id);
+
+function setAuthMessage(text, isSuccess = false) {
+  const box = el("authMessage");
+  box.style.color = isSuccess ? "var(--accent-hover)" : "var(--danger)";
+  box.textContent = text || "";
+}
 
 function todayISO() {
   const now = new Date();
@@ -45,13 +53,18 @@ function setTab(tabName) {
 }
 
 async function refreshAllData() {
-  if (!state.user) return;
+  if (!sb || !state.user) return;
 
   const [exRes, daysRes, itemsRes, logsRes] = await Promise.all([
     sb.from("workout_exercises").select("*").order("name", { ascending: true }),
     sb.from("workout_days").select("*").order("sort_order", { ascending: true }),
     sb.from("workout_plan_items").select("*").order("sort_order", { ascending: true }),
-    sb.from("workout_logs").select("*").order("log_date", { ascending: false }).order("created_at", { ascending: false }).limit(200),
+    sb
+      .from("workout_logs")
+      .select("*")
+      .order("log_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(200),
   ]);
 
   if (exRes.error) console.error(exRes.error);
@@ -259,16 +272,19 @@ window.selectDay = (dayId) => {
 };
 
 window.deleteExercise = async (id) => {
+  if (!sb) return;
   const { error } = await sb.from("workout_exercises").delete().eq("id", id);
   if (!error) await refreshAllData();
 };
 
 window.deletePlanItem = async (id) => {
+  if (!sb) return;
   const { error } = await sb.from("workout_plan_items").delete().eq("id", id);
   if (!error) await refreshAllData();
 };
 
 window.deleteLog = async (id) => {
+  if (!sb) return;
   const { error } = await sb.from("workout_logs").delete().eq("id", id);
   if (!error) await refreshAllData();
 };
@@ -287,34 +303,66 @@ function bindEvents() {
   el("historyFilterSelect").addEventListener("change", renderHistoryTab);
 
   el("loginBtn").addEventListener("click", async () => {
-    el("authMessage").textContent = "";
+    setAuthMessage("");
+    if (!sb) {
+      setAuthMessage("Client Supabase non inizializzato. Controlla lo script CDN o la configurazione.");
+      return;
+    }
+
     const email = el("emailInput").value.trim();
     const password = el("passwordInput").value;
-    const { error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) el("authMessage").textContent = error.message;
+    if (!email || !password) {
+      setAuthMessage("Inserisci sia email che password.");
+      return;
+    }
+
+    setAuthMessage("Accesso in corso...", true);
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) {
+      setAuthMessage(error.message);
+      return;
+    }
+    if (data?.session) {
+      handleAuthSession(data.session);
+    }
   });
 
   el("signupBtn").addEventListener("click", async () => {
-    el("authMessage").textContent = "";
+    setAuthMessage("");
+    if (!sb) {
+      setAuthMessage("Client Supabase non inizializzato. Controlla lo script CDN o la configurazione.");
+      return;
+    }
+
     const email = el("emailInput").value.trim();
     const password = el("passwordInput").value;
-    const { error } = await sb.auth.signUp({ email, password });
+    if (!email || !password) {
+      setAuthMessage("Inserisci sia email che password per registrarti.");
+      return;
+    }
+
+    setAuthMessage("Registrazione in corso...", true);
+    const { data, error } = await sb.auth.signUp({ email, password });
     if (error) {
-      el("authMessage").textContent = error.message;
+      setAuthMessage(error.message);
+      return;
+    }
+    if (data?.session) {
+      handleAuthSession(data.session);
     } else {
-      el("authMessage").style.color = "var(--accent-hover)";
-      el("authMessage").textContent = "Registrazione inviata. Controlla l'email se richiesta la conferma.";
+      setAuthMessage("Registrazione inviata. Controlla la casella email se è richiesta la conferma.", true);
     }
   });
 
   el("logoutBtn").addEventListener("click", async () => {
+    if (!sb) return;
     await sb.auth.signOut();
   });
 
   el("addExerciseBtn").addEventListener("click", async () => {
     el("exStatus").textContent = "";
     const name = el("exNameInput").value.trim();
-    if (!name) return;
+    if (!name || !state.user || !sb) return;
 
     const { error } = await sb.from("workout_exercises").insert({
       user_id: state.user.id,
@@ -341,7 +389,7 @@ function bindEvents() {
   el("addDayBtn").addEventListener("click", async () => {
     el("planStatus").textContent = "";
     const title = el("dayTitleInput").value.trim();
-    if (!title) return;
+    if (!title || !state.user || !sb) return;
 
     const { data, error } = await sb
       .from("workout_days")
@@ -368,7 +416,7 @@ function bindEvents() {
 
   el("addPlanItemBtn").addEventListener("click", async () => {
     const exerciseId = el("planExerciseSelect").value;
-    if (!state.selectedDayId || !exerciseId) return;
+    if (!state.selectedDayId || !exerciseId || !state.user || !sb) return;
 
     const { error } = await sb.from("workout_plan_items").insert({
       user_id: state.user.id,
@@ -386,7 +434,7 @@ function bindEvents() {
   el("saveLogBtn").addEventListener("click", async () => {
     el("logStatus").textContent = "";
     const exerciseId = el("logExerciseSelect").value;
-    if (!exerciseId) return;
+    if (!exerciseId || !state.user || !sb) return;
 
     const { error } = await sb.from("workout_logs").insert({
       user_id: state.user.id,
@@ -414,11 +462,24 @@ function bindEvents() {
 async function init() {
   bindEvents();
 
-  const {
-    data: { session },
-  } = await sb.auth.getSession();
+  if (!sb) {
+    setAuthMessage("Impossibile caricare il SDK di Supabase.");
+    return;
+  }
 
-  handleAuthSession(session);
+  try {
+    const {
+      data: { session },
+      error,
+    } = await sb.auth.getSession();
+
+    if (error) {
+      setAuthMessage(error.message);
+    }
+    handleAuthSession(session);
+  } catch (err) {
+    setAuthMessage("Errore di connessione a Supabase: " + (err?.message || err));
+  }
 
   sb.auth.onAuthStateChange((_event, nextSession) => {
     handleAuthSession(nextSession);
@@ -428,6 +489,7 @@ async function init() {
 function handleAuthSession(session) {
   state.user = session?.user || null;
   if (state.user) {
+    setAuthMessage("");
     el("authSection").classList.add("hidden");
     el("appSection").classList.remove("hidden");
     el("logoutBtn").classList.remove("hidden");
