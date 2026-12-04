@@ -1,5 +1,5 @@
 // Inserisci qui gli stessi valori usati in MyFoodPlanner
-const SUPABASE_URL = "INSERISCI_QUI_IL_TUO_SUPABASE_URL";
+const SUPABASE_URL = "https://myworkoutplanner.vercel.app";
 const SUPABASE_ANON_KEY = "INSERISCI_QUI_LA_TUA_SUPABASE_ANON_KEY";
 const FOOD_APP_URL = "https://myfoodplanner.vercel.app";
 
