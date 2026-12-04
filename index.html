@@ -4,28 +4,44 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MyWorkoutPlanner</title>
+  <link id="favicon-link" rel="icon" type="image/jpeg" href="./logo-toro.jpg" />
+  <link id="apple-icon-link" rel="apple-touch-icon" href="./logo-toro.jpg" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MyWorkoutPlanner" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0d1117;
-      --card: #161b22;
-      --card-2: #1f2630;
-      --border: #30363d;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --accent: #2ea043;
-      --accent-hover: #3fb950;
-      --link: #58a6ff;
-      --danger: #f85149;
+      --bg: #070709;
+      --card: #111018;
+      --card-2: #191624;
+      --border: #2c2440;
+      --text: #f5f3ff;
+      --muted: #a79ec2;
+      --purple: #9333ea;
+      --purple-bright: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.16);
+      --yellow: #facc15;
+      --yellow-hover: #fde047;
+      --yellow-soft: rgba(250, 204, 21, 0.14);
+      --danger: #f87171;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 48px;
+      padding-bottom: 52px;
+    }
+
+    .font-editorial {
+      font-family: 'Cormorant Garamond', Georgia, serif;
     }
 
     .container {
@@ -34,56 +50,149 @@
       padding: 16px;
     }
 
+    .auth-wrapper {
+      min-height: calc(100vh - 32px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .auth-brand {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .logo-frame {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 2px solid var(--yellow);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 10px;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.28);
+    }
+
+    .logo-frame.sm {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .logo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--yellow);
+    }
+
     header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(7, 7, 9, 0.94);
+      backdrop-filter: blur(10px);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 16px;
-      padding-bottom: 12px;
+      padding: 12px 4px;
       border-bottom: 1px solid var(--border);
     }
 
-    .brand h1 { font-size: 1.35rem; font-weight: 700; }
-    .brand p { font-size: 0.85rem; color: var(--muted); }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .brand p {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .btn {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
+      transition: all 0.15s ease;
     }
-    .btn:hover { border-color: var(--muted); }
+    .btn:hover {
+      border-color: var(--purple-bright);
+      background: #221c33;
+    }
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: #09090b;
+      font-weight: 700;
+    }
+    .btn-primary:hover {
+      background: var(--yellow-hover);
+      border-color: var(--yellow-hover);
+    }
+    .btn-link {
+      background: var(--purple-soft);
+      border-color: var(--purple-bright);
+      color: #e9d5ff;
       font-weight: 600;
     }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-link {
-      background: rgba(88, 166, 255, 0.12);
-      border-color: rgba(88, 166, 255, 0.35);
-      color: var(--link);
-      font-weight: 600;
+    .btn-link:hover {
+      background: rgba(168, 85, 247, 0.26);
     }
     .btn-danger {
-      background: rgba(248, 81, 73, 0.12);
-      border-color: rgba(248, 81, 73, 0.35);
+      background: rgba(248, 113, 113, 0.12);
+      border-color: rgba(248, 113, 113, 0.35);
       color: var(--danger);
     }
 
@@ -99,27 +208,43 @@
       color: var(--muted);
       border: 1px solid var(--border);
       padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--purple-bright);
     }
     .tab-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+      background: var(--purple);
+      border-color: var(--purple-bright);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(147, 51, 234, 0.35);
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 16px;
       margin-bottom: 14px;
     }
-    .card h2 { font-size: 1.05rem; margin-bottom: 10px; }
-    .card h3 { font-size: 0.95rem; margin-bottom: 8px; color: var(--muted); }
+    .card h2 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+    .card h3 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--yellow);
+    }
 
     .grid-2 {
       display: grid;
@@ -130,15 +255,21 @@
     .stat-box {
       background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px;
     }
-    .stat-label { font-size: 0.8rem; color: var(--muted); }
-    .stat-value { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 2px;
+      color: var(--yellow);
+    }
 
     label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
+      font-weight: 600;
       color: var(--muted);
       margin-bottom: 4px;
     }
@@ -147,17 +278,23 @@
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
+      border-radius: 10px;
+      padding: 9px 11px;
       font-size: 0.92rem;
       margin-bottom: 10px;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--purple-bright);
+      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
     }
     textarea { min-height: 64px; resize: vertical; }
 
     .list-item {
       background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 12px;
       margin-bottom: 10px;
       display: flex;
@@ -167,23 +304,25 @@
     }
     .badge {
       display: inline-block;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
+      font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: rgba(88, 166, 255, 0.14);
-      color: var(--link);
+      background: var(--purple-soft);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #e9d5ff;
       margin-right: 6px;
-      margin-top: 4px;
+      margin-top: 5px;
     }
-    .muted { color: var(--muted); font-size: 0.86rem; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
     .hidden { display: none !important; }
     .status-msg {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       margin-top: 8px;
-      color: var(--accent-hover);
+      color: var(--yellow);
     }
     .error-msg {
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       margin-top: 8px;
       color: var(--danger);
     }
@@ -201,47 +340,60 @@
       color: var(--text);
       cursor: pointer;
       font-size: 0.85rem;
+      font-weight: 600;
     }
     .pill.active {
-      background: var(--link);
-      border-color: var(--link);
-      color: #0d1117;
+      background: var(--yellow);
+      border-color: var(--yellow);
+      color: #09090b;
       font-weight: 700;
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
-      <div class="brand">
-        <h1>MyWorkoutPlanner</h1>
-        <p id="userEmailLabel">Gestione allenamenti, scheda e carichi</p>
-      </div>
-      <div class="header-actions">
-        <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-link">← Dieta</a>
-        <button id="logoutBtn" class="btn hidden">Esci</button>
-      </div>
-    </header>
-
     <!-- Sezione Login -->
-    <section id="authSection" class="card">
-      <h2>Accedi al tuo account</h2>
-      <p class="muted" style="margin-bottom: 12px;">
-        Usa la stessa email e password di MyFoodPlanner per mantenere sincronizzato il tuo profilo.
-      </p>
-      <label for="emailInput">Email</label>
-      <input id="emailInput" type="email" placeholder="nome@esempio.it" autocomplete="email" />
-      <label for="passwordInput">Password</label>
-      <input id="passwordInput" type="password" placeholder="••••••••" autocomplete="current-password" />
-      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-        <button id="loginBtn" class="btn btn-primary">Accedi</button>
-        <button id="signupBtn" class="btn">Registrati</button>
-      </div>
-      <div id="authMessage" class="error-msg"></div>
-    </section>
+    <div id="authWrapper" class="auth-wrapper">
+      <section id="authSection" class="auth-card">
+        <div class="auth-brand">
+          <div class="logo-frame">
+            <img id="authLogoImg" src="./logo-toro.jpg" alt="Logo Toro MyWorkoutPlanner" />
+          </div>
+          <p class="eyebrow">MyWorkoutPlanner</p>
+          <h1 class="font-editorial" style="font-size: 2rem; font-weight: 700; margin-top: 2px;">Accedi al tuo piano</h1>
+          <p class="muted">Usa lo stesso account di MyFoodPlanner per scheda, carichi e storico</p>
+        </div>
+
+        <label for="emailInput">Email</label>
+        <input id="emailInput" type="email" placeholder="nome@esempio.it" autocomplete="email" />
+        <label for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
+          <button id="loginBtn" class="btn btn-primary" style="flex: 1; justify-content: center;">Accedi</button>
+          <button id="signupBtn" class="btn" style="flex: 1; justify-content: center;">Registrati</button>
+        </div>
+        <div id="authMessage" class="error-msg" style="text-align: center;"></div>
+      </section>
+    </div>
 
     <!-- Applicazione Principale -->
     <main id="appSection" class="hidden">
+      <header>
+        <div class="brand">
+          <div class="logo-frame sm">
+            <img id="headerLogoImg" src="./logo-toro.jpg" alt="Logo Toro MyWorkoutPlanner" />
+          </div>
+          <div>
+            <h1 class="font-editorial">MyWorkoutPlanner</h1>
+            <p id="userEmailLabel">Gestione allenamenti, scheda e carichi</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-link">← Dieta</a>
+          <button id="logoutBtn" class="btn hidden">Esci</button>
+        </div>
+      </header>
+
       <nav class="tabs">
         <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
         <button class="tab-btn" data-tab="plan">Scheda / Giorni</button>
@@ -253,7 +405,7 @@
       <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-panel">
         <div class="card">
-          <h2>Accesso rapido ecosistemi</h2>
+          <h2 class="font-editorial">Accesso rapido ecosistemi</h2>
           <p class="muted" style="margin-bottom: 12px;">
             Passa direttamente tra piano alimentare e sala pesi senza perdere la tua sessione.
           </p>
@@ -281,7 +433,7 @@
         </div>
 
         <div class="card">
-          <h2>Ultime serie registrate</h2>
+          <h2 class="font-editorial">Ultime serie registrate</h2>
           <div id="dashboardRecentLogs" class="muted">Nessuna serie registrata ancora.</div>
         </div>
       </section>
@@ -289,7 +441,7 @@
       <!-- TAB 2: SCHEDA / GIORNI -->
       <section id="tab-plan" class="tab-panel hidden">
         <div class="card">
-          <h2>Nuovo giorno / sessione</h2>
+          <h2 class="font-editorial">Nuovo giorno / sessione</h2>
           <div class="grid-2">
             <div>
               <label for="dayTitleInput">Nome sessione</label>
@@ -305,7 +457,7 @@
         </div>
 
         <div class="card">
-          <h2>Seleziona sessione</h2>
+          <h2 class="font-editorial">Seleziona sessione</h2>
           <div id="dayPills" class="day-pills"></div>
 
           <div id="selectedDayEditor" class="hidden">
@@ -341,7 +493,7 @@
       <!-- TAB 3: LOG ALLENAMENTO -->
       <section id="tab-log" class="tab-panel hidden">
         <div class="card">
-          <h2>Registra una serie</h2>
+          <h2 class="font-editorial">Registra una serie</h2>
           <div class="grid-2">
             <div>
               <label for="logDateInput">Data</label>
@@ -377,7 +529,7 @@
       <!-- TAB 4: ESERCIZI -->
       <section id="tab-exercises" class="tab-panel hidden">
         <div class="card">
-          <h2>Nuovo esercizio a catalogo</h2>
+          <h2 class="font-editorial">Nuovo esercizio a catalogo</h2>
           <div class="grid-2">
             <div>
               <label for="exNameInput">Nome esercizio</label>
@@ -412,7 +564,7 @@
         </div>
 
         <div class="card">
-          <h2>Catalogo esercizi</h2>
+          <h2 class="font-editorial">Catalogo esercizi</h2>
           <div id="exercisesList"></div>
         </div>
       </section>
@@ -420,7 +572,7 @@
       <!-- TAB 5: STORICO -->
       <section id="tab-history" class="tab-panel hidden">
         <div class="card">
-          <h2>Storico serie registrate</h2>
+          <h2 class="font-editorial">Storico serie registrate</h2>
           <label for="historyFilterSelect">Filtra per esercizio</label>
           <select id="historyFilterSelect">
             <option value="">Tutti gli esercizi</option>
