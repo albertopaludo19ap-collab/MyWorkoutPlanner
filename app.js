@@ -1,7 +1,7 @@
 const SUPABASE_URL = "https://fbuvknnpcqzusddjukgx.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZidXZrbm5wY3F6dXNkZGp1a2d4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIyNDIzOTgsImV4cCI6MjA4NzgxODM5OH0.32j900Y7f2cN8i7hL20v3aY6x7_2q0P1y5H8u4w0I2M";
 const FOOD_APP_URL = "https://myfoodplanner.vercel.app";
-const LOGO_TORO_URL = "./logo-toro.jpg";
+const LOGO_TORO_URL = "./IMG_2986.jpeg";
 
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
