@@ -56,28 +56,76 @@ function formatSecondsMMSS(totalSec) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function getUnilateralLabel(muscleGroup, isUnilateral) {
-  if (!isUnilateral) return "";
-  if (muscleGroup === "Gambe") return "Mono gamba";
-  if (["Bicipiti", "Tricipiti", "Deltoidi", "Petto", "Dorso"].includes(muscleGroup)) {
-    return "Mono braccio";
+function inferLimbMode(muscleGroup, explicitMode = "", isUnilateralFlag = false) {
+  if (explicitMode === "arm" || explicitMode === "leg" || explicitMode === "bilateral") {
+    return explicitMode;
   }
-  return "Mono-arto";
+  if (!isUnilateralFlag) return "bilateral";
+  if (muscleGroup === "Gambe") return "leg";
+  if (["Bicipiti", "Tricipiti", "Deltoidi", "Petto", "Dorso"].includes(muscleGroup)) {
+    return "arm";
+  }
+  return "arm";
 }
 
-function formatRepRange(minReps, maxReps, fallbackText = "") {
+function getLimbLabel(mode) {
+  if (mode === "arm") return "Mono braccio";
+  if (mode === "leg") return "Mono gamba";
+  return "";
+}
+
+function formatRepSpec(mode, minReps, maxReps, fallbackText = "") {
   const minVal = parseInt(minReps, 10);
   const maxVal = parseInt(maxReps, 10);
+
+  if (mode === "single") {
+    if (!Number.isNaN(minVal) && minVal > 0) return `${minVal} reps`;
+    if (fallbackText) return `${fallbackText} reps`;
+    return "";
+  }
+
   if (!Number.isNaN(minVal) && !Number.isNaN(maxVal)) {
-    return `Min ${minVal} - Max ${maxVal} reps`;
+    return `Range ${minVal}-${maxVal} reps`;
   }
   if (!Number.isNaN(minVal)) return `Min ${minVal} reps`;
   if (!Number.isNaN(maxVal)) return `Max ${maxVal} reps`;
   return fallbackText ? `${fallbackText} reps` : "";
 }
 
+function updateRepModeVisibility(prefix) {
+  const modeSelect = el(`${prefix}RepModeSelect`);
+  if (!modeSelect) return;
+  const isSingle = modeSelect.value === "single";
+
+  if (prefix === "ex") {
+    el("exSingleRepsBox")?.classList.toggle("hidden", !isSingle);
+    el("exRangeMinBox")?.classList.toggle("hidden", isSingle);
+    el("exRangeMaxBox")?.classList.toggle("hidden", isSingle);
+  } else if (prefix === "plan") {
+    el("planSingleRepsBox")?.classList.toggle("hidden", !isSingle);
+    el("planRangeMinBox")?.classList.toggle("hidden", isSingle);
+    el("planRangeMaxBox")?.classList.toggle("hidden", isSingle);
+  } else if (prefix === "log") {
+    el("logRangeMinBox")?.classList.toggle("hidden", isSingle);
+    el("logRangeMaxBox")?.classList.toggle("hidden", isSingle);
+  }
+}
+
+function applySuggestedLimbForGroup() {
+  const group = el("exGroupInput")?.value || "";
+  const limbSelect = el("exUnilateralSelect");
+  if (!limbSelect) return;
+  if (group === "Gambe") {
+    limbSelect.value = "leg";
+  } else if (["Bicipiti", "Tricipiti", "Deltoidi", "Petto", "Dorso"].includes(group)) {
+    limbSelect.value = "arm";
+  } else {
+    limbSelect.value = "bilateral";
+  }
+}
+
 function initLinks() {
-  const foodLinks = [el("foodAppLink"), el("dashboardFoodBtn")].filter(Boolean);
+  const foodLinks = [el("foodAppLink")].filter(Boolean);
   foodLinks.forEach((link) => {
     link.href = FOOD_APP_URL;
   });
@@ -199,7 +247,7 @@ async function signUp() {
   if (error) {
     el("authMessage").textContent = error.message;
   } else {
-    el("authMessage").style.color = "#facc15";
+    el("authMessage").style.color = "#14b8a6";
     el("authMessage").textContent = "Registrazione inviata. Controlla l'email se è richiesta la conferma.";
   }
 }
@@ -243,31 +291,6 @@ function getExerciseById(id) {
   return state.exercises.find((e) => e.id === id) || null;
 }
 
-function updateUnilateralLabels() {
-  const exGroup = el("exGroupInput")?.value || "";
-  if (el("exUnilateralLabel")) {
-    if (exGroup === "Gambe") {
-      el("exUnilateralLabel").textContent = "Mono-arto — Mono gamba";
-    } else if (["Bicipiti", "Tricipiti", "Deltoidi", "Petto", "Dorso"].includes(exGroup)) {
-      el("exUnilateralLabel").textContent = "Mono-arto — Mono braccio";
-    } else {
-      el("exUnilateralLabel").textContent = "Mono-arto (mono braccio / mono gamba)";
-    }
-  }
-
-  const selectedEx = getExerciseById(el("logExerciseSelect")?.value);
-  if (el("logUnilateralLabel")) {
-    const group = selectedEx?.muscle_group || "";
-    if (group === "Gambe") {
-      el("logUnilateralLabel").textContent = "Mono gamba";
-    } else if (["Bicipiti", "Tricipiti", "Deltoidi", "Petto", "Dorso"].includes(group)) {
-      el("logUnilateralLabel").textContent = "Mono braccio";
-    } else {
-      el("logUnilateralLabel").textContent = "Mono-arto (mono braccio / mono gamba)";
-    }
-  }
-}
-
 function renderAll() {
   renderDashboard();
   renderExerciseSelects();
@@ -275,7 +298,9 @@ function renderAll() {
   renderPlanDays();
   renderSelectedDayPlan();
   renderHistory();
-  updateUnilateralLabels();
+  updateRepModeVisibility("ex");
+  updateRepModeVisibility("plan");
+  updateRepModeVisibility("log");
   syncLogWithSelectedExercise(true);
   renderTimerDisplay();
 }
@@ -297,8 +322,11 @@ function renderDashboard() {
   el("dashboardRecentLogs").innerHTML = recent.map((log) => {
     const ex = getExerciseById(log.exercise_id);
     const exName = ex ? ex.name : "Esercizio";
-    const uniLabel = getUnilateralLabel(ex?.muscle_group, Boolean(log.is_unilateral || ex?.is_unilateral));
-    const rangeLabel = formatRepRange(log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+    const limbMode = inferLimbMode(ex?.muscle_group, log.limb_mode || ex?.limb_mode, Boolean(log.is_unilateral || ex?.is_unilateral));
+    const limbLabel = getLimbLabel(limbMode);
+    const repMode = log.rep_mode || ((log.rep_min && log.rep_max) ? "range" : "single");
+    const repLabel = formatRepSpec(repMode, log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+
     return `
       <div class="list-item">
         <div>
@@ -307,8 +335,8 @@ function renderDashboard() {
           <div>
             <span class="badge">${escapeHtml(log.weight_kg)} kg</span>
             <span class="badge">${escapeHtml(log.reps)} reps</span>
-            ${uniLabel ? `<span class="badge badge-yellow">${escapeHtml(uniLabel)}</span>` : ""}
-            ${rangeLabel ? `<span class="badge">${escapeHtml(rangeLabel)}</span>` : ""}
+            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
+            ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
             ${log.notes ? `<span class="badge">${escapeHtml(log.notes)}</span>` : ""}
           </div>
         </div>
@@ -321,8 +349,9 @@ function renderExerciseSelects() {
   const optionsHtml = state.exercises.length === 0
     ? '<option value="">Aggiungi prima un esercizio</option>'
     : state.exercises.map((ex) => {
-        const uni = getUnilateralLabel(ex.muscle_group, Boolean(ex.is_unilateral));
-        const extra = [ex.sub_focus, uni].filter(Boolean).join(" · ");
+        const limbMode = inferLimbMode(ex.muscle_group, ex.limb_mode, Boolean(ex.is_unilateral));
+        const limbLabel = getLimbLabel(limbMode);
+        const extra = [ex.sub_focus, limbLabel].filter(Boolean).join(" · ");
         return `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}${extra ? ` (${escapeHtml(extra)})` : ""}</option>`;
       }).join("");
 
@@ -352,18 +381,21 @@ function renderExercisesList() {
   }
 
   el("exercisesList").innerHTML = state.exercises.map((ex) => {
-    const uniLabel = getUnilateralLabel(ex.muscle_group, Boolean(ex.is_unilateral));
-    const rangeLabel = formatRepRange(ex.rep_min, ex.rep_max);
+    const limbMode = inferLimbMode(ex.muscle_group, ex.limb_mode, Boolean(ex.is_unilateral));
+    const limbLabel = getLimbLabel(limbMode);
+    const repMode = ex.rep_mode || ((ex.rep_min && ex.rep_max) ? "range" : "single");
+    const repLabel = formatRepSpec(repMode, ex.rep_min, ex.rep_max);
     const setsLabel = ex.default_sets ? `${ex.default_sets} serie` : "";
     const restLabel = ex.default_rest_seconds ? `rec ${ex.default_rest_seconds}s` : "";
+
     return `
       <div class="list-item">
         <div>
           <strong>${escapeHtml(ex.name)}</strong>
           <div>
             ${ex.muscle_group ? `<span class="badge">${escapeHtml(ex.muscle_group)}</span>` : ""}
-            ${uniLabel ? `<span class="badge badge-yellow">${escapeHtml(uniLabel)}</span>` : ""}
-            ${rangeLabel ? `<span class="badge">${escapeHtml(rangeLabel)}</span>` : ""}
+            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
+            ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
             ${setsLabel ? `<span class="badge">${escapeHtml(setsLabel)}</span>` : ""}
             ${restLabel ? `<span class="badge">${escapeHtml(restLabel)}</span>` : ""}
             ${ex.sub_focus ? `<span class="badge">${escapeHtml(ex.sub_focus)}</span>` : ""}
@@ -385,9 +417,12 @@ async function addExercise() {
   const equipment = el("exEquipInput").value.trim();
   const default_sets = parseInt(el("exDefaultSetsInput").value, 10) || 3;
   const default_rest_seconds = parseInt(el("exDefaultRestInput").value, 10) || 90;
-  const rep_min = parseInt(el("exRepMinInput").value, 10) || 4;
-  const rep_max = parseInt(el("exRepMaxInput").value, 10) || 8;
-  const is_unilateral = Boolean(el("exUnilateralInput").checked);
+  const rep_mode = el("exRepModeSelect").value || "range";
+  const singleRepVal = parseInt(el("exSingleRepsInput").value, 10) || 8;
+  const rep_min = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMinInput").value, 10) || 4);
+  const rep_max = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMaxInput").value, 10) || 8);
+  const limb_mode = el("exUnilateralSelect").value || "bilateral";
+  const is_unilateral = limb_mode !== "bilateral";
   const notes = el("exNotesInput").value.trim();
 
   if (!name) {
@@ -403,8 +438,10 @@ async function addExercise() {
     equipment: equipment || null,
     default_sets,
     default_rest_seconds,
+    rep_mode,
     rep_min,
     rep_max,
+    limb_mode,
     is_unilateral,
     notes: notes || null
   };
@@ -431,7 +468,6 @@ async function addExercise() {
   el("exSubFocusInput").value = "";
   el("exEquipInput").value = "";
   el("exNotesInput").value = "";
-  el("exUnilateralInput").checked = false;
   el("exStatus").textContent = "Esercizio salvato.";
   await loadAllData();
 }
@@ -517,17 +553,20 @@ function renderSelectedDayPlan() {
   el("planItemsList").innerHTML = items.map((item) => {
     const ex = getExerciseById(item.exercise_id);
     const exName = ex ? ex.name : "Esercizio";
-    const uniLabel = getUnilateralLabel(ex?.muscle_group, Boolean(ex?.is_unilateral));
-    const rangeLabel = formatRepRange(item.rep_min, item.rep_max, item.target_reps);
+    const limbMode = inferLimbMode(ex?.muscle_group, ex?.limb_mode, Boolean(ex?.is_unilateral));
+    const limbLabel = getLimbLabel(limbMode);
+    const repMode = item.rep_mode || ((item.rep_min && item.rep_max) ? "range" : "single");
+    const repLabel = formatRepSpec(repMode, item.rep_min, item.rep_max, item.target_reps);
+
     return `
       <div class="list-item">
         <div>
           <strong>${escapeHtml(exName)}</strong>
           <div>
             <span class="badge">${escapeHtml(item.target_sets)} serie</span>
-            ${rangeLabel ? `<span class="badge badge-yellow">${escapeHtml(rangeLabel)}</span>` : ""}
+            ${repLabel ? `<span class="badge badge-red">${escapeHtml(repLabel)}</span>` : ""}
             <span class="badge">rec ${escapeHtml(item.rest_seconds)}s</span>
-            ${uniLabel ? `<span class="badge">${escapeHtml(uniLabel)}</span>` : ""}
+            ${limbLabel ? `<span class="badge">${escapeHtml(limbLabel)}</span>` : ""}
           </div>
         </div>
         <button class="btn btn-danger" onclick="deletePlanItem('${escapeHtml(item.id)}')">Rimuovi</button>
@@ -540,9 +579,11 @@ async function addPlanItem() {
   if (!state.selectedDayId) return;
   const exercise_id = el("planExerciseSelect").value;
   const target_sets = parseInt(el("planSetsInput").value, 10) || 3;
-  const rep_min = parseInt(el("planRepsMinInput").value, 10) || 4;
-  const rep_max = parseInt(el("planRepsMaxInput").value, 10) || 8;
-  const target_reps = `${rep_min}-${rep_max}`;
+  const rep_mode = el("planRepModeSelect").value || "range";
+  const singleRep = parseInt(el("planSingleRepsInput").value, 10) || 8;
+  const rep_min = rep_mode === "single" ? singleRep : (parseInt(el("planRepsMinInput").value, 10) || 4);
+  const rep_max = rep_mode === "single" ? singleRep : (parseInt(el("planRepsMaxInput").value, 10) || 8);
+  const target_reps = rep_mode === "single" ? `${rep_min}` : `${rep_min}-${rep_max}`;
   const rest_seconds = parseInt(el("planRestInput").value, 10) || 90;
 
   if (!exercise_id) {
@@ -557,6 +598,7 @@ async function addPlanItem() {
     exercise_id,
     target_sets,
     target_reps,
+    rep_mode,
     rep_min,
     rep_max,
     rest_seconds,
@@ -596,7 +638,6 @@ async function deletePlanItem(id) {
 
 function syncLogWithSelectedExercise(applyDefaults = false) {
   const exId = el("logExerciseSelect")?.value;
-  updateUnilateralLabels();
 
   if (!exId) {
     el("lastExerciseHint").textContent = "Nessun esercizio selezionato.";
@@ -609,21 +650,23 @@ function syncLogWithSelectedExercise(applyDefaults = false) {
   const planMatch = state.planItems.find((item) => item.exercise_id === exId);
   const targetSets = planMatch?.target_sets || ex?.default_sets || 3;
   const restSec = planMatch?.rest_seconds || ex?.default_rest_seconds || 90;
+  const repMode = planMatch?.rep_mode || ex?.rep_mode || ((planMatch?.rep_min && planMatch?.rep_max) ? "range" : "single");
   const repMin = planMatch?.rep_min ?? ex?.rep_min ?? 4;
   const repMax = planMatch?.rep_max ?? ex?.rep_max ?? 8;
+  const limbMode = inferLimbMode(ex?.muscle_group, ex?.limb_mode, Boolean(ex?.is_unilateral));
 
   if (applyDefaults) {
     if (el("logTargetSetsInput")) el("logTargetSetsInput").value = String(targetSets);
+    if (el("logRepModeSelect")) el("logRepModeSelect").value = repMode;
     if (el("logRepRangeMinInput")) el("logRepRangeMinInput").value = String(repMin);
     if (el("logRepRangeMaxInput")) el("logRepRangeMaxInput").value = String(repMax);
+    if (el("logUnilateralSelect")) el("logUnilateralSelect").value = limbMode;
     if (el("restDurationInput")) el("restDurationInput").value = String(restSec);
     if (!state.timerInterval) {
       state.timerRemaining = restSec;
       renderTimerDisplay();
     }
-    if (el("logUnilateralCheck")) {
-      el("logUnilateralCheck").checked = Boolean(ex?.is_unilateral);
-    }
+    updateRepModeVisibility("log");
   }
 
   const exLogs = state.logs.filter((l) => l.exercise_id === exId);
@@ -639,7 +682,7 @@ function syncLogWithSelectedExercise(applyDefaults = false) {
   } else {
     el("lastExerciseHint").innerHTML =
       `<strong>Riferimento precedente (${formatDateIT(sameSetPrev.log_date)} · Serie #${escapeHtml(sameSetPrev.set_number)}):</strong> ` +
-      `<span class="badge badge-yellow">${escapeHtml(sameSetPrev.weight_kg)} kg</span>` +
+      `<span class="badge badge-red">${escapeHtml(sameSetPrev.weight_kg)} kg</span>` +
       `<span class="badge">${escapeHtml(sameSetPrev.reps)} reps</span>`;
   }
 
@@ -663,9 +706,11 @@ async function saveLog() {
   const set_number = parseInt(el("logSetInput").value, 10) || 1;
   const weight_kg = parseFloat(el("logWeightInput").value);
   const reps = parseInt(el("logRepsInput").value, 10);
-  const rep_min = parseInt(el("logRepRangeMinInput").value, 10) || null;
-  const rep_max = parseInt(el("logRepRangeMaxInput").value, 10) || null;
-  const is_unilateral = Boolean(el("logUnilateralCheck")?.checked);
+  const rep_mode = el("logRepModeSelect")?.value || "range";
+  const rep_min = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMinInput").value, 10) || null);
+  const rep_max = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMaxInput").value, 10) || null);
+  const limb_mode = el("logUnilateralSelect")?.value || "bilateral";
+  const is_unilateral = limb_mode !== "bilateral";
   const notes = el("logNotesInput").value.trim();
 
   if (!exercise_id) {
@@ -684,8 +729,10 @@ async function saveLog() {
     set_number,
     weight_kg,
     reps,
+    rep_mode,
     rep_min,
     rep_max,
+    limb_mode,
     is_unilateral,
     notes: notes || null
   };
@@ -746,8 +793,11 @@ function renderHistory() {
   el("historyList").innerHTML = filtered.map((log) => {
     const ex = getExerciseById(log.exercise_id);
     const exName = ex ? ex.name : "Esercizio";
-    const uniLabel = getUnilateralLabel(ex?.muscle_group, Boolean(log.is_unilateral || ex?.is_unilateral));
-    const rangeLabel = formatRepRange(log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+    const limbMode = inferLimbMode(ex?.muscle_group, log.limb_mode || ex?.limb_mode, Boolean(log.is_unilateral || ex?.is_unilateral));
+    const limbLabel = getLimbLabel(limbMode);
+    const repMode = log.rep_mode || ((log.rep_min && log.rep_max) ? "range" : "single");
+    const repLabel = formatRepSpec(repMode, log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+
     return `
       <div class="list-item">
         <div>
@@ -756,8 +806,8 @@ function renderHistory() {
           <div>
             <span class="badge">${escapeHtml(log.weight_kg)} kg</span>
             <span class="badge">${escapeHtml(log.reps)} reps</span>
-            ${uniLabel ? `<span class="badge badge-yellow">${escapeHtml(uniLabel)}</span>` : ""}
-            ${rangeLabel ? `<span class="badge">${escapeHtml(rangeLabel)}</span>` : ""}
+            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
+            ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
             ${log.notes ? `<span class="badge">${escapeHtml(log.notes)}</span>` : ""}
           </div>
         </div>
@@ -783,7 +833,11 @@ function bindEvents() {
   el("addDayBtn").addEventListener("click", addDay);
   el("addPlanItemBtn").addEventListener("click", addPlanItem);
   el("addExerciseBtn").addEventListener("click", addExercise);
-  el("exGroupInput").addEventListener("change", updateUnilateralLabels);
+
+  el("exGroupInput").addEventListener("change", applySuggestedLimbForGroup);
+  el("exRepModeSelect").addEventListener("change", () => updateRepModeVisibility("ex"));
+  el("planRepModeSelect").addEventListener("change", () => updateRepModeVisibility("plan"));
+  el("logRepModeSelect").addEventListener("change", () => updateRepModeVisibility("log"));
 
   el("saveLogBtn").addEventListener("click", saveLog);
   el("logExerciseSelect").addEventListener("change", () => syncLogWithSelectedExercise(true));
