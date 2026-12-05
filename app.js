@@ -59,6 +59,12 @@ function formatSecondsMMSS(totalSec) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function isTreadmillExercise(ex) {
+  const name = String(ex?.name || "").toLowerCase();
+  const equip = String(ex?.equipment || "").toLowerCase();
+  return name.includes("tapis") || name.includes("tapiroulan") || equip.includes("tapis");
+}
+
 function inferLimbMode(muscleGroup, explicitMode = "", isUnilateralFlag = false) {
   if (explicitMode === "arm" || explicitMode === "leg" || explicitMode === "bilateral") {
     return explicitMode;
@@ -72,9 +78,9 @@ function inferLimbMode(muscleGroup, explicitMode = "", isUnilateralFlag = false)
 }
 
 function getLimbLabel(mode) {
-  if (mode === "arm") return "Mono braccio";
-  if (mode === "leg") return "Mono gamba";
-  return "";
+  if (mode === "arm") return "Mono arto (braccio)";
+  if (mode === "leg") return "Mono arto (gamba)";
+  return "Normali";
 }
 
 function formatRepSpec(mode, minReps, maxReps, fallbackText = "") {
@@ -88,7 +94,7 @@ function formatRepSpec(mode, minReps, maxReps, fallbackText = "") {
   }
 
   if (!Number.isNaN(minVal) && !Number.isNaN(maxVal)) {
-    return `Range ${minVal}-${maxVal} reps`;
+    return `${minVal}-${maxVal} reps`;
   }
   if (!Number.isNaN(minVal)) return `Min ${minVal} reps`;
   if (!Number.isNaN(maxVal)) return `Max ${maxVal} reps`;
@@ -122,9 +128,6 @@ function updateRepModeVisibility(prefix) {
     el("exSingleRepsBox")?.classList.toggle("hidden", !isSingle);
     el("exRangeMinBox")?.classList.toggle("hidden", isSingle);
     el("exRangeMaxBox")?.classList.toggle("hidden", isSingle);
-  } else if (prefix === "log") {
-    el("logRangeMinBox")?.classList.toggle("hidden", isSingle);
-    el("logRangeMaxBox")?.classList.toggle("hidden", isSingle);
   }
 }
 
@@ -156,10 +159,11 @@ function setActiveTab(tabName) {
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
   });
-  if (tabName === "log") {
+  if (tabName === "dashboard") {
     renderMiniCalendar();
-    renderActiveSessionBanner();
-    syncLogWithSelectedExercise(false);
+  }
+  if (tabName === "log") {
+    renderSessionLogView();
   }
 }
 
@@ -318,11 +322,9 @@ function renderAll() {
   renderPlanDays();
   renderSelectedDayPlan();
   renderMiniCalendar();
-  renderActiveSessionBanner();
+  renderSessionLogView();
   renderHistory();
   updateRepModeVisibility("ex");
-  updateRepModeVisibility("log");
-  syncLogWithSelectedExercise(true);
   renderTimerDisplay();
 }
 
@@ -337,8 +339,8 @@ function renderDashboard() {
   const selectedDay = state.days.find((d) => d.id === state.selectedDayId);
   if (el("dashboardStartSessionBtn")) {
     el("dashboardStartSessionBtn").textContent = selectedDay
-      ? `Avvia: ${selectedDay.title}`
-      : "Avvia sessione";
+      ? `Avvia sessione: ${selectedDay.title}`
+      : "Avvia sessione completa";
   }
 
   const recent = state.logs.slice(0, 6);
@@ -352,19 +354,17 @@ function renderDashboard() {
     const exName = ex ? ex.name : "Esercizio";
     const limbMode = inferLimbMode(ex?.muscle_group, log.limb_mode || ex?.limb_mode, Boolean(log.is_unilateral || ex?.is_unilateral));
     const limbLabel = getLimbLabel(limbMode);
-    const repMode = log.rep_mode || ((log.rep_min && log.rep_max) ? "range" : "single");
-    const repLabel = formatRepSpec(repMode, log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+    const setLabel = Number(log.set_number) === 0 ? "W" : `#${log.set_number}`;
 
     return `
       <div class="list-item">
         <div>
           <strong>${escapeHtml(exName)}</strong>
-          <div class="muted">${formatDateIT(log.log_date)} · Serie #${escapeHtml(log.set_number)}</div>
+          <div class="muted">${formatDateIT(log.log_date)} · Serie ${escapeHtml(setLabel)}</div>
           <div>
             <span class="badge">${escapeHtml(log.weight_kg)} kg</span>
             <span class="badge">${escapeHtml(log.reps)} reps</span>
-            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
-            ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
+            <span class="badge badge-red">${escapeHtml(limbLabel)}</span>
             ${log.notes ? `<span class="badge">${escapeHtml(log.notes)}</span>` : ""}
           </div>
         </div>
@@ -379,8 +379,7 @@ function renderExerciseSelects() {
     : state.exercises.map((ex) => {
         const limbMode = inferLimbMode(ex.muscle_group, ex.limb_mode, Boolean(ex.is_unilateral));
         const limbLabel = getLimbLabel(limbMode);
-        const extra = [ex.sub_focus, limbLabel].filter(Boolean).join(" · ");
-        return `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}${extra ? ` (${escapeHtml(extra)})` : ""}</option>`;
+        return `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.name)} (${escapeHtml(limbLabel)})</option>`;
       }).join("");
 
   const prevLogVal = el("logExerciseSelect").value;
@@ -428,11 +427,10 @@ function renderExercisesList() {
           <strong>${escapeHtml(ex.name)}</strong>
           <div>
             ${ex.muscle_group ? `<span class="badge">${escapeHtml(ex.muscle_group)}</span>` : ""}
-            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
+            <span class="badge badge-red">${escapeHtml(limbLabel)}</span>
             ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
             ${setsLabel ? `<span class="badge">${escapeHtml(setsLabel)}</span>` : ""}
             ${restLabel ? `<span class="badge">${escapeHtml(restLabel)}</span>` : ""}
-            ${ex.sub_focus ? `<span class="badge">${escapeHtml(ex.sub_focus)}</span>` : ""}
             ${ex.equipment ? `<span class="badge">${escapeHtml(ex.equipment)}</span>` : ""}
           </div>
           ${ex.notes ? `<div class="muted" style="margin-top: 6px;">${escapeHtml(ex.notes)}</div>` : ""}
@@ -613,23 +611,9 @@ function startWorkoutSession(dayId = null) {
   state.calYear = new Date().getFullYear();
   state.calMonth = new Date().getMonth();
 
-  const items = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === targetId);
-  if (items.length > 0) {
-    const firstPending = items.find((item) => {
-      const doneToday = state.logs.filter(
-        (l) => l.exercise_id === item.exercise_id && String(l.log_date).slice(0, 10) === today
-      ).length;
-      return doneToday < (item.target_sets || 1);
-    }) || items[0];
-
-    if (firstPending && el("logExerciseSelect")) {
-      el("logExerciseSelect").value = firstPending.exercise_id;
-    }
-  }
-
   setActiveTab("log");
-  syncLogWithSelectedExercise(true);
-  el("logStatus").textContent = "Sessione avviata! Seleziona o registra la serie.";
+  renderSessionLogView();
+  el("logStatus").textContent = "Sessione avviata: ecco tutti gli esercizi della scheda.";
 }
 
 async function addDay() {
@@ -670,7 +654,7 @@ async function seedDefaultWorkoutPlan() {
   if (el("planStatus")) el("planStatus").textContent = "Inserimento scheda completa in corso...";
 
   const exercisesSpec = [
-    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", sets: 1, rep_mode: "single", rep_min: 10, rep_max: 10, rest: 0, limb_mode: "bilateral", extraNote: "10 min, pendenza cons. 6% (regolabile)" },
+    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Cardio / inclinazione", equipment: "Tapis roulant", sets: 1, rep_mode: "single", rep_min: 15, rep_max: 15, rest: 0, limb_mode: "bilateral", extraNote: "Minuti, inclinazione (%) e distanza (km)" },
     { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Petto generale", equipment: "Bilanciere / Manubri", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 8, rest: 120, limb_mode: "bilateral", extraNote: "Controllo eccentrica" },
     { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto", equipment: "Manubri / Panca", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 10, rest: 90, limb_mode: "bilateral", extraNote: "" },
     { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb_mode: "bilateral", extraNote: "" },
@@ -733,7 +717,7 @@ async function seedDefaultWorkoutPlan() {
   const daysSpec = [
     {
       title: "Giorno 1 - Petto & Deltoidi",
-      focus: "Tapis roulant 10m @ 6% + 3 petto + deltoidi + Circuito Core A",
+      focus: "Tapis roulant + 3 petto + deltoidi + Circuito Core A",
       items: [
         "Tapis roulant",
         "Panca piana o manubri",
@@ -746,7 +730,7 @@ async function seedDefaultWorkoutPlan() {
     },
     {
       title: "Giorno 2 - Dorso & Spalle Posteriori",
-      focus: "Tapis roulant 10m @ 6% + Seal row presa larga + Circuito Core B",
+      focus: "Tapis roulant + Seal row presa larga + Circuito Core B",
       items: [
         "Tapis roulant",
         "Lat machine o trazioni",
@@ -759,7 +743,7 @@ async function seedDefaultWorkoutPlan() {
     },
     {
       title: "Giorno 3 - Braccia (3 Bicipiti + 3 Tricipiti)",
-      focus: "Tapis roulant 10m @ 6% + 3 bicipiti + 3 tricipiti + Circuito Core C",
+      focus: "Tapis roulant + 3 bicipiti + 3 tricipiti + Circuito Core C",
       items: [
         "Tapis roulant",
         "Curl bilanciere EZ o panca inclinata",
@@ -773,7 +757,7 @@ async function seedDefaultWorkoutPlan() {
     },
     {
       title: "Giorno 4 - Gambe",
-      focus: "Tapis roulant 10m @ 6% + Pressa, RDL, Leg ext, Leg curl, Polpacci + Circuito Core D",
+      focus: "Tapis roulant + Pressa, RDL, Leg ext, Leg curl, Polpacci + Circuito Core D",
       items: [
         "Tapis roulant",
         "Pressa gambe",
@@ -875,7 +859,7 @@ function renderSelectedDayPlan() {
             <span class="badge">${escapeHtml(item.target_sets)} serie</span>
             ${repLabel ? `<span class="badge badge-red">${escapeHtml(repLabel)}</span>` : ""}
             ${item.rest_seconds != null ? `<span class="badge">rec ${escapeHtml(item.rest_seconds)}s</span>` : ""}
-            ${limbLabel ? `<span class="badge">${escapeHtml(limbLabel)}</span>` : ""}
+            <span class="badge">${escapeHtml(limbLabel)}</span>
           </div>
           ${ex?.notes ? `<div class="muted" style="margin-top: 4px;">${escapeHtml(ex.notes)}</div>` : ""}
         </div>
@@ -894,75 +878,326 @@ async function deletePlanItem(id) {
   await loadAllData();
 }
 
-/* Tabella Serie Esercizio: SERIE | KG | INTERVALLO DI RIPETIZIONI */
-function renderExerciseSetsSheet(ex, planMatch, exLogs, activeDate, repMode, repMin, repMax, targetSets) {
-  const bodyEl = el("exerciseSetsSheetBody");
-  if (!bodyEl) return;
+/* Trova l'ultima serie precedente (su una data diversa da quella selezionata, o precedente) per un esercizio */
+function getPreviousReferenceForExercise(exerciseId, activeDate, setNum = null) {
+  const prevLogs = state.logs.filter(
+    (l) => l.exercise_id === exerciseId && String(l.log_date).slice(0, 10) !== activeDate
+  );
+  if (prevLogs.length === 0) return null;
 
-  const intervalText = formatSheetInterval(repMode, repMin, repMax, planMatch?.target_reps);
-  const warmupInterval = repMode === "single" ? `${repMin || 8}` : `${repMin || 8}`;
-  const currentSetNum = parseInt(el("logSetInput")?.value, 10);
+  if (setNum != null) {
+    const sameSet = prevLogs.find((l) => Number(l.set_number) === Number(setNum));
+    if (sameSet) return sameSet;
+  }
+  return prevLogs[0];
+}
 
-  const dateLogs = exLogs.filter((l) => String(l.log_date).slice(0, 10) === activeDate);
-  const logBySet = new Map();
-  dateLogs.forEach((l) => {
-    const sNum = Number(l.set_number);
-    if (!logBySet.has(sNum)) logBySet.set(sNum, l);
-  });
+/* Vista Log: se c'è una sessione attiva mostra TUTTI gli esercizi della sessione, altrimenti l'esercizio selezionato */
+function renderSessionLogView() {
+  const container = el("fullSessionExercisesContainer");
+  const singleBox = el("singleExerciseSelectorBox");
+  const endSessionBtn = el("endActiveSessionBtn");
+  if (!container) return;
 
-  const rows = [
-    { setNum: 0, label: "W", isWarmup: true, interval: warmupInterval }
-  ];
+  const activeDate = el("logDateInput")?.value || todayISO();
 
-  for (let s = 1; s <= targetSets; s += 1) {
-    rows.push({ setNum: s, label: String(s), isWarmup: false, interval: intervalText });
+  let sessionEntries = [];
+  const activeDay = state.activeSessionDayId
+    ? state.days.find((d) => d.id === state.activeSessionDayId)
+    : null;
+
+  if (activeDay) {
+    singleBox?.classList.add("hidden");
+    endSessionBtn?.classList.remove("hidden");
+    const dayItems = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === activeDay.id);
+    sessionEntries = dayItems.map((item) => ({
+      ex: getExerciseById(item.exercise_id),
+      planMatch: item
+    })).filter((entry) => entry.ex);
+  } else {
+    singleBox?.classList.remove("hidden");
+    endSessionBtn?.classList.add("hidden");
+    const exId = el("logExerciseSelect")?.value;
+    const ex = getExerciseById(exId);
+    if (ex) {
+      const planMatch = state.planItems.find((item) => item.exercise_id === ex.id) || null;
+      sessionEntries = [{ ex, planMatch }];
+    }
   }
 
-  bodyEl.innerHTML = rows.map((r) => {
-    const logged = logBySet.get(r.setNum);
-    const kgDisplay = logged != null && logged.weight_kg !== "" && logged.weight_kg != null
-      ? `${escapeHtml(logged.weight_kg)}`
-      : "-";
-    const isActive = currentSetNum === r.setNum;
-    const isLogged = logged != null;
+  if (sessionEntries.length === 0) {
+    container.innerHTML = '<div class="muted" style="margin-bottom: 12px;">Nessun esercizio disponibile. Aggiungine uno nella scheda Esercizi o avvia una sessione.</div>';
+    el("timerSetsProgress").textContent = "Serie 0 / 0";
+    return;
+  }
 
-    const rowClasses = [
-      "sets-sheet-row",
-      isActive ? "active-row" : "",
-      isLogged ? "logged-row" : ""
-    ].filter(Boolean).join(" ");
+  let totalDoneToday = 0;
+  let totalTargetSets = 0;
 
-    const serieClasses = ["sheet-serie", r.isWarmup ? "warmup" : ""].filter(Boolean).join(" ");
+  container.innerHTML = sessionEntries.map(({ ex, planMatch }, idx) => {
+    const targetSets = planMatch?.target_sets || ex.default_sets || 3;
+    const repMode = planMatch?.rep_mode || ex.rep_mode || ((planMatch?.rep_min && planMatch?.rep_max) ? "range" : "single");
+    const repMin = planMatch?.rep_min ?? ex.rep_min ?? 8;
+    const repMax = planMatch?.rep_max ?? ex.rep_max ?? 10;
+    const defaultLimb = inferLimbMode(ex.muscle_group, ex.limb_mode, Boolean(ex.is_unilateral));
+    const intervalText = formatSheetInterval(repMode, repMin, repMax, planMatch?.target_reps);
+    const restSec = planMatch?.rest_seconds ?? ex.default_rest_seconds ?? 90;
+
+    const exLogs = state.logs.filter((l) => l.exercise_id === ex.id);
+    const todayExLogs = exLogs.filter((l) => String(l.log_date).slice(0, 10) === activeDate);
+    totalDoneToday += todayExLogs.length;
+    totalTargetSets += targetSets;
+
+    const logBySet = new Map();
+    todayExLogs.forEach((l) => {
+      const sNum = Number(l.set_number);
+      if (!logBySet.has(sNum)) logBySet.set(sNum, l);
+    });
+
+    const lastPrevOverall = getPreviousReferenceForExercise(ex.id, activeDate, null);
+    const prevSummaryHtml = lastPrevOverall
+      ? `<div class="prev-weight-banner">
+           <strong>Peso precedente (${formatDateIT(lastPrevOverall.log_date)}):</strong>
+           ${escapeHtml(lastPrevOverall.weight_kg)} kg × ${escapeHtml(lastPrevOverall.reps)} reps
+           ${lastPrevOverall.notes ? ` · ${escapeHtml(lastPrevOverall.notes)}` : ""}
+         </div>`
+      : "";
+
+    if (isTreadmillExercise(ex)) {
+      const existingW = logBySet.get(0);
+      const prevW = getPreviousReferenceForExercise(ex.id, activeDate, 0);
+      return `
+        <div class="session-ex-card" data-ex-id="${escapeHtml(ex.id)}">
+          <div class="session-ex-header">
+            <div>
+              <strong>${idx + 1}. ${escapeHtml(ex.name)}</strong>
+              <div class="muted">Tapis roulant · Minuti, Inclinazione (%) e Distanza (km)</div>
+            </div>
+            <span class="badge ${existingW ? "" : "badge-red"}">${existingW ? "Completato" : "Da fare"}</span>
+          </div>
+          ${prevSummaryHtml}
+          <div class="grid-3">
+            <div>
+              <label for="tm-min-${escapeHtml(ex.id)}">Minuti</label>
+              <input id="tm-min-${escapeHtml(ex.id)}" class="mini-input" style="width:100%;" type="number" min="1" max="300"
+                value="${escapeHtml(existingW?.reps ?? prevW?.reps ?? repMin)}" placeholder="Min" />
+            </div>
+            <div>
+              <label for="tm-inc-${escapeHtml(ex.id)}">Inclinazione (%)</label>
+              <input id="tm-inc-${escapeHtml(ex.id)}" class="mini-input" style="width:100%;" type="number" step="0.5" min="0" max="40"
+                value="${escapeHtml(existingW?.weight_kg ?? prevW?.weight_kg ?? 6)}" placeholder="%" />
+            </div>
+            <div>
+              <label for="tm-dist-${escapeHtml(ex.id)}">Distanza (km)</label>
+              <input id="tm-dist-${escapeHtml(ex.id)}" class="mini-input" style="width:100%;" type="number" step="0.01" min="0" max="200"
+                placeholder="Es. 1.50" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary mini-save-btn" onclick="saveTreadmillLog('${escapeHtml(ex.id)}')">
+            Salva tapis roulant
+          </button>
+        </div>
+      `;
+    }
+
+    const setRows = [
+      { setNum: 0, label: "W", isWarmup: true, interval: `${repMin}` }
+    ];
+    for (let s = 1; s <= targetSets; s += 1) {
+      setRows.push({ setNum: s, label: String(s), isWarmup: false, interval: intervalText });
+    }
+
+    const rowsHtml = setRows.map((r) => {
+      const logged = logBySet.get(r.setNum);
+      const prevForRow = getPreviousReferenceForExercise(ex.id, activeDate, r.setNum);
+      const prevText = prevForRow
+        ? `${escapeHtml(prevForRow.weight_kg)} kg (${escapeHtml(prevForRow.reps)})`
+        : "—";
+
+      const defaultKg = logged?.weight_kg ?? prevForRow?.weight_kg ?? "";
+      const defaultReps = logged?.reps ?? (r.isWarmup ? repMin : (prevForRow?.reps ?? repMax));
+      const rowLimb = logged?.limb_mode || prevForRow?.limb_mode || defaultLimb;
+
+      return `
+        <tr>
+          <td class="${r.isWarmup ? "serie-w" : ""}">${escapeHtml(r.label)}</td>
+          <td class="prev-cell">${prevText}</td>
+          <td>
+            <input id="kg-${escapeHtml(ex.id)}-${r.setNum}" class="mini-input" type="number" step="0.5" min="0"
+              value="${escapeHtml(defaultKg)}" placeholder="kg" />
+          </td>
+          <td>
+            <input id="reps-${escapeHtml(ex.id)}-${r.setNum}" class="mini-input" type="number" min="1" max="100"
+              value="${escapeHtml(defaultReps)}" placeholder="${escapeHtml(r.interval)}" />
+          </td>
+          <td>
+            <select id="limb-${escapeHtml(ex.id)}-${r.setNum}" class="mini-select">
+              <option value="bilateral" ${rowLimb === "bilateral" ? "selected" : ""}>Normali</option>
+              <option value="arm" ${rowLimb === "arm" ? "selected" : ""}>Mono braccio</option>
+              <option value="leg" ${rowLimb === "leg" ? "selected" : ""}>Mono gamba</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn ${logged ? "btn-secondary" : "btn-primary"} mini-save-btn"
+              onclick="saveCompactSet('${escapeHtml(ex.id)}', ${r.setNum}, ${restSec})">
+              ${logged ? "Aggiorna" : "Salva"}
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    const isAllDone = targetSets > 0 && Array.from({ length: targetSets }, (_, i) => i + 1).every((s) => logBySet.has(s));
 
     return `
-      <div class="${rowClasses}" onclick="selectSheetRow(${r.setNum})">
-        <span class="${serieClasses}">${escapeHtml(r.label)}</span>
-        <span class="sheet-kg">${kgDisplay}</span>
-        <span class="sheet-reps">${escapeHtml(r.interval)}</span>
+      <div class="session-ex-card ${isAllDone ? "is-complete" : ""}" data-ex-id="${escapeHtml(ex.id)}">
+        <div class="session-ex-header">
+          <div>
+            <strong>${idx + 1}. ${escapeHtml(ex.name)}</strong>
+            <div class="muted">
+              ${targetSets} serie · Target ${escapeHtml(intervalText)} reps · Rec ${escapeHtml(restSec)}s
+              ${ex.notes ? ` · ${escapeHtml(ex.notes)}` : ""}
+            </div>
+          </div>
+          <span class="badge ${isAllDone ? "" : "badge-red"}">${todayExLogs.length}/${targetSets} serie</span>
+        </div>
+
+        ${prevSummaryHtml}
+
+        <div class="compact-table-wrap">
+          <table class="compact-table">
+            <thead>
+              <tr>
+                <th>Serie</th>
+                <th>Prec.</th>
+                <th>KG</th>
+                <th>Rip.</th>
+                <th>Arto</th>
+                <th>Azione</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
       </div>
     `;
   }).join("");
+
+  el("timerSetsProgress").textContent = `Serie ${totalDoneToday} / ${totalTargetSets}`;
 }
 
-function selectSheetRow(setNum) {
-  if (el("logSetInput")) {
-    el("logSetInput").value = String(setNum);
+async function saveCompactSet(exerciseId, setNum, restSec = 90) {
+  el("logStatus").textContent = "";
+  const log_date = el("logDateInput")?.value || todayISO();
+  const kgInput = document.getElementById(`kg-${exerciseId}-${setNum}`);
+  const repsInput = document.getElementById(`reps-${exerciseId}-${setNum}`);
+  const limbSelect = document.getElementById(`limb-${exerciseId}-${setNum}`);
+
+  const weight_kg = parseFloat(kgInput?.value);
+  const reps = parseInt(repsInput?.value, 10);
+  const limb_mode = limbSelect?.value || "bilateral";
+  const is_unilateral = limb_mode !== "bilateral";
+
+  if (Number.isNaN(weight_kg) || Number.isNaN(reps)) {
+    el("logStatus").textContent = "Inserisci sia i kg che le ripetizioni prima di salvare.";
+    return;
   }
-  const exId = el("logExerciseSelect")?.value;
-  const activeDate = el("logDateInput")?.value || todayISO();
-  const match = state.logs.find(
-    (l) => l.exercise_id === exId && String(l.log_date).slice(0, 10) === activeDate && Number(l.set_number) === Number(setNum)
-  );
-  if (match && el("logWeightInput") && match.weight_kg != null) {
-    el("logWeightInput").value = String(match.weight_kg);
+
+  const fullPayload = {
+    user_id: state.user.id,
+    exercise_id: exerciseId,
+    log_date,
+    set_number: Number(setNum),
+    weight_kg,
+    reps,
+    limb_mode,
+    is_unilateral,
+    notes: ""
+  };
+
+  let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
+  if (error) {
+    const fb = await supabaseClient.from("workout_logs").insert({
+      user_id: state.user.id,
+      exercise_id: exerciseId,
+      log_date,
+      set_number: Number(setNum),
+      weight_kg,
+      reps,
+      notes: ""
+    });
+    error = fb.error;
   }
-  if (match && el("logRepsInput") && match.reps != null) {
-    el("logRepsInput").value = String(match.reps);
+
+  if (error) {
+    el("logStatus").textContent = `Errore salvataggio: ${error.message}`;
+    return;
   }
-  syncLogWithSelectedExercise(false);
+
+  const setLabel = Number(setNum) === 0 ? "W" : `#${setNum}`;
+  el("logStatus").textContent = `Serie ${setLabel} salvata (${weight_kg} kg × ${reps} reps · ${getLimbLabel(limb_mode)})!`;
+
+  await loadAllData();
+
+  if (el("autoStartTimerCheck")?.checked && Number(setNum) > 0) {
+    const sec = parseInt(el("restDurationInput")?.value, 10) || restSec || 90;
+    if (sec > 0) startTimer(sec);
+  }
 }
 
-/* Mini Calendario Mensile in Log Allenamento */
+async function saveTreadmillLog(exerciseId) {
+  el("logStatus").textContent = "";
+  const log_date = el("logDateInput")?.value || todayISO();
+  const minutes = parseInt(document.getElementById(`tm-min-${exerciseId}`)?.value, 10);
+  const incline = parseFloat(document.getElementById(`tm-inc-${exerciseId}`)?.value);
+  const distance = parseFloat(document.getElementById(`tm-dist-${exerciseId}`)?.value);
+
+  if (Number.isNaN(minutes) || Number.isNaN(incline)) {
+    el("logStatus").textContent = "Inserisci almeno minuti e inclinazione (%) per il tapis roulant.";
+    return;
+  }
+
+  const distPart = !Number.isNaN(distance) ? ` · Distanza: ${distance} km` : "";
+  const notesSummary = `Minuti: ${minutes} min · Inclinazione: ${incline}%${distPart}`;
+
+  const fullPayload = {
+    user_id: state.user.id,
+    exercise_id: exerciseId,
+    log_date,
+    set_number: 0,
+    weight_kg: incline,
+    reps: minutes,
+    limb_mode: "bilateral",
+    is_unilateral: false,
+    notes: notesSummary
+  };
+
+  let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
+  if (error) {
+    const fb = await supabaseClient.from("workout_logs").insert({
+      user_id: state.user.id,
+      exercise_id: exerciseId,
+      log_date,
+      set_number: 0,
+      weight_kg: incline,
+      reps: minutes,
+      notes: notesSummary
+    });
+    error = fb.error;
+  }
+
+  if (error) {
+    el("logStatus").textContent = `Errore salvataggio tapis roulant: ${error.message}`;
+    return;
+  }
+
+  el("logStatus").textContent = `Tapis roulant salvato (${notesSummary})!`;
+  await loadAllData();
+}
+
+/* Mini Calendario Mensile sulla Dashboard */
 function renderMiniCalendar() {
   const grid = el("miniCalGrid");
   const label = el("miniCalMonthLabel");
@@ -1012,8 +1247,7 @@ function selectCalendarDate(iso) {
     el("logDateInput").value = iso;
   }
   renderMiniCalendar();
-  renderActiveSessionBanner();
-  syncLogWithSelectedExercise(false);
+  renderSessionLogView();
 }
 
 function changeCalendarMonth(delta) {
@@ -1033,216 +1267,6 @@ function jumpCalendarToToday() {
   state.calYear = now.getFullYear();
   state.calMonth = now.getMonth();
   selectCalendarDate(todayISO());
-}
-
-/* Banner sessione attiva in Log Allenamento */
-function renderActiveSessionBanner() {
-  const banner = el("activeSessionBanner");
-  const queueEl = el("activeSessionQueue");
-  const titleEl = el("activeSessionTitle");
-  if (!banner || !queueEl || !titleEl) return;
-
-  if (!state.activeSessionDayId) {
-    banner.classList.add("hidden");
-    return;
-  }
-
-  const day = state.days.find((d) => d.id === state.activeSessionDayId);
-  if (!day) {
-    banner.classList.add("hidden");
-    return;
-  }
-
-  banner.classList.remove("hidden");
-  titleEl.textContent = day.title;
-
-  const activeDate = el("logDateInput")?.value || todayISO();
-  const currentExId = el("logExerciseSelect")?.value || "";
-  const items = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === day.id);
-
-  if (items.length === 0) {
-    queueEl.innerHTML = '<div class="muted">Nessun esercizio in questa sessione.</div>';
-    return;
-  }
-
-  queueEl.innerHTML = items.map((item) => {
-    const ex = getExerciseById(item.exercise_id);
-    const exName = ex ? ex.name : "Esercizio";
-    const targetSets = item.target_sets || ex?.default_sets || 3;
-    const doneSets = state.logs.filter(
-      (l) => l.exercise_id === item.exercise_id && String(l.log_date).slice(0, 10) === activeDate
-    ).length;
-
-    const isSelected = item.exercise_id === currentExId;
-    const isDone = doneSets >= targetSets;
-    const cls = ["queue-item", isSelected ? "active" : "", isDone ? "done" : ""].filter(Boolean).join(" ");
-
-    return `
-      <div class="${cls}" onclick="pickSessionExercise('${escapeHtml(item.exercise_id)}')">
-        <span><strong>${escapeHtml(exName)}</strong></span>
-        <span class="badge ${isDone ? "" : "badge-red"}" style="margin-top: 0;">${doneSets} / ${targetSets} serie</span>
-      </div>
-    `;
-  }).join("");
-}
-
-function pickSessionExercise(exerciseId) {
-  if (!el("logExerciseSelect")) return;
-  el("logExerciseSelect").value = exerciseId;
-  const activeDate = el("logDateInput")?.value || todayISO();
-  const doneToday = state.logs.filter(
-    (l) => l.exercise_id === exerciseId && String(l.log_date).slice(0, 10) === activeDate
-  ).length;
-  if (el("logSetInput")) {
-    el("logSetInput").value = String(doneToday + 1);
-  }
-  renderActiveSessionBanner();
-  syncLogWithSelectedExercise(true);
-}
-
-function syncLogWithSelectedExercise(applyDefaults = false) {
-  const exId = el("logExerciseSelect")?.value;
-  const activeDate = el("logDateInput")?.value || todayISO();
-
-  if (!exId) {
-    el("lastExerciseHint").textContent = "Nessun esercizio selezionato.";
-    el("previousSetsList").innerHTML = "";
-    el("timerSetsProgress").textContent = "Serie 0 / 0";
-    if (el("exerciseSetsSheetBody")) el("exerciseSetsSheetBody").innerHTML = "";
-    return;
-  }
-
-  const ex = getExerciseById(exId);
-  const planMatch =
-    state.planItems.find((item) => (item.day_id || item.workout_day_id) === state.activeSessionDayId && item.exercise_id === exId) ||
-    state.planItems.find((item) => item.exercise_id === exId);
-
-  const targetSets = planMatch?.target_sets || ex?.default_sets || 3;
-  const restSec = planMatch?.rest_seconds ?? ex?.default_rest_seconds ?? 90;
-  const repMode = planMatch?.rep_mode || ex?.rep_mode || ((planMatch?.rep_min && planMatch?.rep_max) ? "range" : "single");
-  const repMin = planMatch?.rep_min ?? ex?.rep_min ?? 8;
-  const repMax = planMatch?.rep_max ?? ex?.rep_max ?? 10;
-  const limbMode = inferLimbMode(ex?.muscle_group, ex?.limb_mode, Boolean(ex?.is_unilateral));
-
-  if (applyDefaults) {
-    if (el("logTargetSetsInput")) el("logTargetSetsInput").value = String(targetSets);
-    if (el("logRepModeSelect")) el("logRepModeSelect").value = repMode;
-    if (el("logRepRangeMinInput")) el("logRepRangeMinInput").value = String(repMin);
-    if (el("logRepRangeMaxInput")) el("logRepRangeMaxInput").value = String(repMax);
-    if (el("logUnilateralSelect")) el("logUnilateralSelect").value = limbMode;
-    if (el("restDurationInput")) el("restDurationInput").value = String(restSec);
-    if (!state.timerInterval) {
-      state.timerRemaining = restSec;
-      renderTimerDisplay();
-    }
-    updateRepModeVisibility("log");
-  }
-
-  const exLogs = state.logs.filter((l) => l.exercise_id === exId);
-  const todayLogsCount = exLogs.filter((l) => String(l.log_date).slice(0, 10) === activeDate).length;
-  const activeTargetSets = parseInt(el("logTargetSetsInput")?.value, 10) || targetSets;
-  const activeRepMode = el("logRepModeSelect")?.value || repMode;
-  const activeRepMin = parseInt(el("logRepRangeMinInput")?.value, 10) || repMin;
-  const activeRepMax = parseInt(el("logRepRangeMaxInput")?.value, 10) || repMax;
-
-  el("timerSetsProgress").textContent = `Serie ${todayLogsCount} / ${activeTargetSets}`;
-  renderExerciseSetsSheet(ex, planMatch, exLogs, activeDate, activeRepMode, activeRepMin, activeRepMax, activeTargetSets);
-
-  const currentSetNum = parseInt(el("logSetInput")?.value, 10) || 1;
-  const sameSetPrev = exLogs.find((l) => Number(l.set_number) === currentSetNum) || exLogs[0] || null;
-
-  if (!sameSetPrev) {
-    el("lastExerciseHint").textContent = `Nessuna serie precedente registrata per ${ex?.name || "questo esercizio"}.`;
-  } else {
-    el("lastExerciseHint").innerHTML =
-      `<strong>Riferimento precedente (${formatDateIT(sameSetPrev.log_date)} · Serie #${escapeHtml(sameSetPrev.set_number)}):</strong> ` +
-      `<span class="badge badge-red">${escapeHtml(sameSetPrev.weight_kg)} kg</span>` +
-      `<span class="badge">${escapeHtml(sameSetPrev.reps)} reps</span>`;
-  }
-
-  const recentForEx = exLogs.slice(0, 4);
-  if (recentForEx.length === 0) {
-    el("previousSetsList").innerHTML = '<div class="muted">Storico vuoto per questo esercizio.</div>';
-  } else {
-    el("previousSetsList").innerHTML = recentForEx.map((row) => `
-      <div class="muted" style="margin-bottom: 4px;">
-        • ${formatDateIT(row.log_date)} — Serie #${escapeHtml(row.set_number)}: <strong>${escapeHtml(row.weight_kg)} kg</strong> × <strong>${escapeHtml(row.reps)} reps</strong>
-        ${row.notes ? ` (${escapeHtml(row.notes)})` : ""}
-      </div>
-    `).join("");
-  }
-}
-
-async function saveLog() {
-  el("logStatus").textContent = "";
-  const log_date = el("logDateInput").value || todayISO();
-  const exercise_id = el("logExerciseSelect").value;
-  const set_number = parseInt(el("logSetInput").value, 10);
-  const safeSetNumber = Number.isNaN(set_number) ? 1 : set_number;
-  const weight_kg = parseFloat(el("logWeightInput").value);
-  const reps = parseInt(el("logRepsInput").value, 10);
-  const rep_mode = el("logRepModeSelect")?.value || "range";
-  const rep_min = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMinInput").value, 10) || null);
-  const rep_max = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMaxInput").value, 10) || null);
-  const limb_mode = el("logUnilateralSelect")?.value || "bilateral";
-  const is_unilateral = limb_mode !== "bilateral";
-  const notes = el("logNotesInput").value.trim();
-
-  if (!exercise_id) {
-    el("logStatus").textContent = "Seleziona un esercizio.";
-    return;
-  }
-  if (Number.isNaN(weight_kg) || Number.isNaN(reps)) {
-    el("logStatus").textContent = "Inserisci carico (kg) e ripetizioni.";
-    return;
-  }
-
-  const fullPayload = {
-    user_id: state.user.id,
-    exercise_id,
-    log_date,
-    set_number: safeSetNumber,
-    weight_kg,
-    reps,
-    rep_mode,
-    rep_min,
-    rep_max,
-    limb_mode,
-    is_unilateral,
-    notes: notes || ""
-  };
-
-  let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
-  if (error) {
-    const fallbackRes = await supabaseClient.from("workout_logs").insert({
-      user_id: state.user.id,
-      exercise_id,
-      log_date,
-      set_number: safeSetNumber,
-      weight_kg,
-      reps,
-      notes: notes || ""
-    });
-    error = fallbackRes.error;
-  }
-
-  if (error) {
-    el("logStatus").textContent = `Errore salvataggio: ${error.message}`;
-    return;
-  }
-
-  const targetSets = parseInt(el("logTargetSetsInput")?.value, 10) || 3;
-  const nextSet = safeSetNumber < targetSets ? safeSetNumber + 1 : 1;
-  el("logSetInput").value = String(nextSet);
-  el("logNotesInput").value = "";
-  el("logStatus").textContent = "Serie salvata!";
-
-  await loadAllData();
-
-  if (el("autoStartTimerCheck")?.checked) {
-    const restSec = parseInt(el("restDurationInput")?.value, 10) || 90;
-    if (restSec > 0) startTimer(restSec);
-  }
 }
 
 async function deleteLog(id) {
@@ -1270,19 +1294,17 @@ function renderHistory() {
     const exName = ex ? ex.name : "Esercizio";
     const limbMode = inferLimbMode(ex?.muscle_group, log.limb_mode || ex?.limb_mode, Boolean(log.is_unilateral || ex?.is_unilateral));
     const limbLabel = getLimbLabel(limbMode);
-    const repMode = log.rep_mode || ((log.rep_min && log.rep_max) ? "range" : "single");
-    const repLabel = formatRepSpec(repMode, log.rep_min ?? ex?.rep_min, log.rep_max ?? ex?.rep_max);
+    const setLabel = Number(log.set_number) === 0 ? "W" : `#${log.set_number}`;
 
     return `
       <div class="list-item">
         <div>
           <strong>${escapeHtml(exName)}</strong>
-          <div class="muted">${formatDateIT(log.log_date)} · Serie #${escapeHtml(log.set_number)}</div>
+          <div class="muted">${formatDateIT(log.log_date)} · Serie ${escapeHtml(setLabel)}</div>
           <div>
             <span class="badge">${escapeHtml(log.weight_kg)} kg</span>
             <span class="badge">${escapeHtml(log.reps)} reps</span>
-            ${limbLabel ? `<span class="badge badge-red">${escapeHtml(limbLabel)}</span>` : ""}
-            ${repLabel ? `<span class="badge">${escapeHtml(repLabel)}</span>` : ""}
+            <span class="badge badge-red">${escapeHtml(limbLabel)}</span>
             ${log.notes ? `<span class="badge">${escapeHtml(log.notes)}</span>` : ""}
           </div>
         </div>
@@ -1309,7 +1331,7 @@ function bindEvents() {
   el("startSessionBtn")?.addEventListener("click", () => startWorkoutSession());
   el("endActiveSessionBtn")?.addEventListener("click", () => {
     state.activeSessionDayId = null;
-    renderActiveSessionBanner();
+    renderSessionLogView();
   });
 
   el("addDayBtn").addEventListener("click", addDay);
@@ -1319,24 +1341,12 @@ function bindEvents() {
 
   el("exGroupInput").addEventListener("change", applySuggestedLimbForGroup);
   el("exRepModeSelect").addEventListener("change", () => updateRepModeVisibility("ex"));
-  el("logRepModeSelect").addEventListener("change", () => {
-    updateRepModeVisibility("log");
-    syncLogWithSelectedExercise(false);
-  });
-  el("logRepRangeMinInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
-  el("logRepRangeMaxInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
 
   el("calPrevMonthBtn")?.addEventListener("click", () => changeCalendarMonth(-1));
   el("calNextMonthBtn")?.addEventListener("click", () => changeCalendarMonth(1));
   el("calTodayBtn")?.addEventListener("click", jumpCalendarToToday);
 
-  el("saveLogBtn").addEventListener("click", saveLog);
-  el("logExerciseSelect").addEventListener("change", () => {
-    renderActiveSessionBanner();
-    syncLogWithSelectedExercise(true);
-  });
-  el("logSetInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
-  el("logTargetSetsInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
+  el("logExerciseSelect").addEventListener("change", () => renderSessionLogView());
   el("logDateInput").addEventListener("change", () => {
     const val = el("logDateInput").value;
     if (val) {
@@ -1347,8 +1357,7 @@ function bindEvents() {
       }
     }
     renderMiniCalendar();
-    renderActiveSessionBanner();
-    syncLogWithSelectedExercise(false);
+    renderSessionLogView();
   });
   el("historyFilterSelect").addEventListener("change", renderHistory);
 
