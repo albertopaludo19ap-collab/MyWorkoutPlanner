@@ -12,9 +12,12 @@ const state = {
   planItems: [],
   logs: [],
   selectedDayId: null,
+  activeSessionDayId: null,
   activeTab: "dashboard",
   timerRemaining: 90,
-  timerInterval: null
+  timerInterval: null,
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth()
 };
 
 const el = (id) => document.getElementById(id);
@@ -101,10 +104,6 @@ function updateRepModeVisibility(prefix) {
     el("exSingleRepsBox")?.classList.toggle("hidden", !isSingle);
     el("exRangeMinBox")?.classList.toggle("hidden", isSingle);
     el("exRangeMaxBox")?.classList.toggle("hidden", isSingle);
-  } else if (prefix === "plan") {
-    el("planSingleRepsBox")?.classList.toggle("hidden", !isSingle);
-    el("planRangeMinBox")?.classList.toggle("hidden", isSingle);
-    el("planRangeMaxBox")?.classList.toggle("hidden", isSingle);
   } else if (prefix === "log") {
     el("logRangeMinBox")?.classList.toggle("hidden", isSingle);
     el("logRangeMaxBox")?.classList.toggle("hidden", isSingle);
@@ -140,6 +139,8 @@ function setActiveTab(tabName) {
     panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
   });
   if (tabName === "log") {
+    renderMiniCalendar();
+    renderActiveSessionBanner();
     syncLogWithSelectedExercise(false);
   }
 }
@@ -294,12 +295,14 @@ function getExerciseById(id) {
 function renderAll() {
   renderDashboard();
   renderExerciseSelects();
+  renderAssignDaySelect();
   renderExercisesList();
   renderPlanDays();
   renderSelectedDayPlan();
+  renderMiniCalendar();
+  renderActiveSessionBanner();
   renderHistory();
   updateRepModeVisibility("ex");
-  updateRepModeVisibility("plan");
   updateRepModeVisibility("log");
   syncLogWithSelectedExercise(true);
   renderTimerDisplay();
@@ -312,6 +315,13 @@ function renderDashboard() {
   el("statTodaySets").textContent = String(todaySets);
   el("statDaysCount").textContent = String(state.days.length);
   el("statExercisesCount").textContent = String(state.exercises.length);
+
+  const selectedDay = state.days.find((d) => d.id === state.selectedDayId);
+  if (el("dashboardStartSessionBtn")) {
+    el("dashboardStartSessionBtn").textContent = selectedDay
+      ? `Avvia: ${selectedDay.title}`
+      : "Avvia sessione";
+  }
 
   const recent = state.logs.slice(0, 6);
   if (recent.length === 0) {
@@ -355,22 +365,28 @@ function renderExerciseSelects() {
         return `<option value="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}${extra ? ` (${escapeHtml(extra)})` : ""}</option>`;
       }).join("");
 
-  const prevPlanVal = el("planExerciseSelect").value;
   const prevLogVal = el("logExerciseSelect").value;
   const prevHistVal = el("historyFilterSelect").value;
 
-  el("planExerciseSelect").innerHTML = optionsHtml;
   el("logExerciseSelect").innerHTML = optionsHtml;
   el("historyFilterSelect").innerHTML = '<option value="">Tutti gli esercizi</option>' + optionsHtml;
 
-  if (prevPlanVal && state.exercises.some((e) => e.id === prevPlanVal)) {
-    el("planExerciseSelect").value = prevPlanVal;
-  }
   if (prevLogVal && state.exercises.some((e) => e.id === prevLogVal)) {
     el("logExerciseSelect").value = prevLogVal;
   }
   if (prevHistVal && state.exercises.some((e) => e.id === prevHistVal)) {
     el("historyFilterSelect").value = prevHistVal;
+  }
+}
+
+function renderAssignDaySelect() {
+  const select = el("exAssignDaySelect");
+  if (!select) return;
+  const prevVal = select.value;
+  const dayOptions = state.days.map((d) => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.title)}</option>`).join("");
+  select.innerHTML = '<option value="">Solo nel catalogo (nessuna scheda)</option>' + dayOptions;
+  if (prevVal && state.days.some((d) => d.id === prevVal)) {
+    select.value = prevVal;
   }
 }
 
@@ -409,7 +425,7 @@ function renderExercisesList() {
   }).join("");
 }
 
-async function addExercise() {
+async function addExercise(forceAssign = false) {
   el("exStatus").textContent = "";
   const name = el("exNameInput").value.trim();
   const muscle_group = el("exGroupInput").value;
@@ -424,32 +440,111 @@ async function addExercise() {
   const limb_mode = el("exUnilateralSelect").value || "bilateral";
   const is_unilateral = limb_mode !== "bilateral";
   const notes = el("exNotesInput").value.trim();
+  let targetDayId = el("exAssignDaySelect")?.value || "";
 
   if (!name) {
     el("exStatus").textContent = "Inserisci il nome dell'esercizio.";
     return;
   }
 
-  const basePayload = {
+  if (forceAssign && !targetDayId) {
+    if (state.days.length === 0) {
+      el("exStatus").textContent = "Crea prima una sessione in Scheda / Giorni per poterla selezionare.";
+      return;
+    }
+    el("exStatus").textContent = "Seleziona prima la scheda nel menu 'Inserisci anche in una scheda'.";
+    return;
+  }
+
+  const fullPayload = {
     user_id: state.user.id,
     name,
     muscle_group,
     sub_focus: sub_focus || null,
     equipment: equipment || null,
+    default_sets,
+    default_rest_seconds,
+    rep_mode,
+    rep_min,
+    rep_max,
+    limb_mode,
+    is_unilateral,
     notes: notes || null
   };
 
-  let { error } = await supabaseClient.from("workout_exercises").insert(basePayload);
+  let { data: createdEx, error } = await supabaseClient
+    .from("workout_exercises")
+    .insert(fullPayload)
+    .select()
+    .single();
+
+  if (error) {
+    const fallbackRes = await supabaseClient
+      .from("workout_exercises")
+      .insert({
+        user_id: state.user.id,
+        name,
+        muscle_group,
+        sub_focus: sub_focus || null,
+        equipment: equipment || null,
+        notes: notes || null
+      })
+      .select()
+      .single();
+    createdEx = fallbackRes.data;
+    error = fallbackRes.error;
+  }
+
   if (error) {
     el("exStatus").textContent = `Errore: ${error.message}`;
     return;
+  }
+
+  let assignedMsg = "";
+  if (targetDayId && createdEx?.id) {
+    const currentItems = state.planItems.filter((i) => (i.day_id || i.workout_day_id) === targetDayId);
+    const target_reps = rep_mode === "single" ? `${rep_min}` : `${rep_min}-${rep_max}`;
+    const itemPayload = {
+      user_id: state.user.id,
+      day_id: targetDayId,
+      workout_day_id: targetDayId,
+      exercise_id: createdEx.id,
+      target_sets: default_sets,
+      target_reps,
+      rep_mode,
+      rep_min,
+      rep_max,
+      rest_seconds: default_rest_seconds,
+      sort_order: currentItems.length
+    };
+
+    let { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(itemPayload);
+    if (itemErr) {
+      const fbItem = await supabaseClient.from("workout_plan_items").insert({
+        user_id: state.user.id,
+        day_id: targetDayId,
+        exercise_id: createdEx.id,
+        target_sets: default_sets,
+        target_reps,
+        rest_seconds: default_rest_seconds,
+        sort_order: currentItems.length
+      });
+      itemErr = fbItem.error;
+    }
+
+    if (itemErr) {
+      assignedMsg = ` (salvato a catalogo, ma errore assegnazione scheda: ${itemErr.message})`;
+    } else {
+      const dayObj = state.days.find((d) => d.id === targetDayId);
+      assignedMsg = dayObj ? ` e aggiunto a "${dayObj.title}"` : " e aggiunto alla scheda";
+    }
   }
 
   el("exNameInput").value = "";
   el("exSubFocusInput").value = "";
   el("exEquipInput").value = "";
   el("exNotesInput").value = "";
-  el("exStatus").textContent = "Esercizio salvato.";
+  el("exStatus").textContent = `Esercizio salvato${assignedMsg}!`;
   await loadAllData();
 }
 
@@ -481,6 +576,41 @@ function selectDay(dayId) {
   state.selectedDayId = dayId;
   renderPlanDays();
   renderSelectedDayPlan();
+  renderDashboard();
+}
+
+function startWorkoutSession(dayId = null) {
+  const targetId = dayId || state.selectedDayId || state.days[0]?.id || null;
+  if (!targetId) {
+    alert("Crea o carica prima una sessione nella scheda.");
+    return;
+  }
+
+  state.selectedDayId = targetId;
+  state.activeSessionDayId = targetId;
+
+  const today = todayISO();
+  el("logDateInput").value = today;
+  state.calYear = new Date().getFullYear();
+  state.calMonth = new Date().getMonth();
+
+  const items = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === targetId);
+  if (items.length > 0) {
+    const firstPending = items.find((item) => {
+      const doneToday = state.logs.filter(
+        (l) => l.exercise_id === item.exercise_id && String(l.log_date).slice(0, 10) === today
+      ).length;
+      return doneToday < (item.target_sets || 1);
+    }) || items[0];
+
+    if (firstPending && el("logExerciseSelect")) {
+      el("logExerciseSelect").value = firstPending.exercise_id;
+    }
+  }
+
+  setActiveTab("log");
+  syncLogWithSelectedExercise(true);
+  el("logStatus").textContent = "Sessione avviata! Registra la prima serie.";
 }
 
 async function addDay() {
@@ -521,59 +651,55 @@ async function seedDefaultWorkoutPlan() {
   if (el("planStatus")) el("planStatus").textContent = "Inserimento scheda completa in corso...";
 
   const exercisesSpec = [
-    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", sets: 1, rep_mode: "single", rep_min: 10, rep_max: 10, rest: 0, limb: "Bilaterale", extraNote: "10 min, pendenza cons. 6% (regolabile)" },
-    { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Petto generale", equipment: "Bilanciere / Manubri", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 8, rest: 120, limb: "Bilaterale", extraNote: "Controllo eccentrica" },
-    { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto", equipment: "Manubri / Panca", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
-    { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
-    { name: "Alzate laterali", muscle_group: "Deltoidi", sub_focus: "Deltoide laterale", equipment: "Manubri / Cavi", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono braccio", extraNote: "" },
-    { name: "Alzate posteriori / reverse pec deck o face pull", muscle_group: "Deltoidi", sub_focus: "Deltoide posteriore", equipment: "Macchina / Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
-    { name: "Circuito Addominali A", muscle_group: "Core", sub_focus: "Crunch cavi, leg raise, russian twist, plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
+    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", sets: 1, rep_mode: "single", rep_min: 10, rep_max: 10, rest: 0, limb_mode: "bilateral", extraNote: "10 min, pendenza cons. 6% (regolabile)" },
+    { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Petto generale", equipment: "Bilanciere / Manubri", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 8, rest: 120, limb_mode: "bilateral", extraNote: "Controllo eccentrica" },
+    { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto", equipment: "Manubri / Panca", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 10, rest: 90, limb_mode: "bilateral", extraNote: "" },
+    { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb_mode: "bilateral", extraNote: "" },
+    { name: "Alzate laterali", muscle_group: "Deltoidi", sub_focus: "Deltoide laterale", equipment: "Manubri / Cavi", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb_mode: "arm", extraNote: "" },
+    { name: "Alzate posteriori / reverse pec deck o face pull", muscle_group: "Deltoidi", sub_focus: "Deltoide posteriore", equipment: "Macchina / Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb_mode: "bilateral", extraNote: "" },
+    { name: "Circuito Addominali A", muscle_group: "Core", sub_focus: "Crunch cavi, leg raise, russian twist, plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb_mode: "bilateral", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Lat machine o trazioni", muscle_group: "Dorso", sub_focus: "Ampiezza dorsale", equipment: "Lat / Sbarra", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
-    { name: "Seal Row (presa larga)", muscle_group: "Dorso", sub_focus: "Presa larga poco oltre le spalle", equipment: "Panca Seal / Bilanciere", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "Presa larga, poco oltre le spalle" },
-    { name: "Rematore singolo manubrio o cavo basso", muscle_group: "Dorso", sub_focus: "Spessore unilaterale", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Mono braccio", extraNote: "" },
-    { name: "Pulldown a braccia tese ai cavi", muscle_group: "Dorso", sub_focus: "Gran dorsale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
-    { name: "Circuito Addominali B", muscle_group: "Core", sub_focus: "Crunch inverso, side plank, flessioni laterali, dead bug", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
+    { name: "Lat machine o trazioni", muscle_group: "Dorso", sub_focus: "Ampiezza dorsale", equipment: "Lat / Sbarra", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb_mode: "bilateral", extraNote: "" },
+    { name: "Seal Row (presa larga)", muscle_group: "Dorso", sub_focus: "Presa larga poco oltre le spalle", equipment: "Panca Seal / Bilanciere", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb_mode: "bilateral", extraNote: "Presa larga, poco oltre le spalle" },
+    { name: "Rematore singolo manubrio o cavo basso", muscle_group: "Dorso", sub_focus: "Spessore unilaterale", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb_mode: "arm", extraNote: "" },
+    { name: "Pulldown a braccia tese ai cavi", muscle_group: "Dorso", sub_focus: "Gran dorsale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb_mode: "bilateral", extraNote: "" },
+    { name: "Circuito Addominali B", muscle_group: "Core", sub_focus: "Crunch inverso, side plank, flessioni laterali, dead bug", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb_mode: "bilateral", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Curl bilanciere EZ o panca inclinata", muscle_group: "Bicipiti", sub_focus: "Capo lungo", equipment: "Bilanciere EZ / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
-    { name: "Curl concentrato o ai cavi bassi", muscle_group: "Bicipiti", sub_focus: "Capo corto / picco", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb: "Mono braccio", extraNote: "" },
-    { name: "Hammer curl", muscle_group: "Bicipiti", sub_focus: "Brachiale", equipment: "Manubri / Corda", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb: "Mono braccio", extraNote: "" },
-    { name: "French press / estensioni dietro la testa", muscle_group: "Tricipiti", sub_focus: "Capo lungo", equipment: "Bilanciere / Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
-    { name: "Pushdown barra o corda ai cavi", muscle_group: "Tricipiti", sub_focus: "Capo laterale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Bilaterale", extraNote: "" },
-    { name: "Pushdown presa inversa o mono braccio cavo", muscle_group: "Tricipiti", sub_focus: "Capo mediale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono braccio", extraNote: "" },
-    { name: "Circuito Addominali C", muscle_group: "Core", sub_focus: "Crunch macchina, sit-up, pallof press, ab wheel", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
+    { name: "Curl bilanciere EZ o panca inclinata", muscle_group: "Bicipiti", sub_focus: "Capo lungo", equipment: "Bilanciere EZ / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb_mode: "bilateral", extraNote: "" },
+    { name: "Curl concentrato o ai cavi bassi", muscle_group: "Bicipiti", sub_focus: "Capo corto / picco", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb_mode: "arm", extraNote: "" },
+    { name: "Hammer curl", muscle_group: "Bicipiti", sub_focus: "Brachiale", equipment: "Manubri / Corda", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb_mode: "arm", extraNote: "" },
+    { name: "French press / estensioni dietro la testa", muscle_group: "Tricipiti", sub_focus: "Capo lungo", equipment: "Bilanciere / Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb_mode: "bilateral", extraNote: "" },
+    { name: "Pushdown barra o corda ai cavi", muscle_group: "Tricipiti", sub_focus: "Capo laterale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb_mode: "bilateral", extraNote: "" },
+    { name: "Pushdown presa inversa o mono braccio cavo", muscle_group: "Tricipiti", sub_focus: "Capo mediale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb_mode: "arm", extraNote: "" },
+    { name: "Circuito Addominali C", muscle_group: "Core", sub_focus: "Crunch macchina, sit-up, pallof press, ab wheel", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb_mode: "bilateral", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Pressa gambe", muscle_group: "Gambe", sub_focus: "Quadricipiti / glutei", equipment: "Pressa", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
-    { name: "RDL (Romanian deadlift)", muscle_group: "Gambe", sub_focus: "Femorali / catena posteriore", equipment: "Bilanciere / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
-    { name: "Leg extension", muscle_group: "Gambe", sub_focus: "Isolamento quadricipiti", equipment: "Macchina Leg Extension", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 12, rest: 75, limb: "Mono gamba", extraNote: "" },
-    { name: "Leg curl sdraiato o seduto", muscle_group: "Gambe", sub_focus: "Isolamento femorali", equipment: "Macchina Leg Curl", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Mono gamba", extraNote: "" },
-    { name: "Polpacci (Calf raise)", muscle_group: "Gambe", sub_focus: "Gastrocnemio / soleo", equipment: "Macchina / Pressa", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono gamba", extraNote: "" },
-    { name: "Circuito Addominali D", muscle_group: "Core", sub_focus: "Cable crunch, flutter kicks, bicycle crunch, RKC plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" }
+    { name: "Pressa gambe", muscle_group: "Gambe", sub_focus: "Quadricipiti / glutei", equipment: "Pressa", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb_mode: "bilateral", extraNote: "" },
+    { name: "RDL (Romanian deadlift)", muscle_group: "Gambe", sub_focus: "Femorali / catena posteriore", equipment: "Bilanciere / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb_mode: "bilateral", extraNote: "" },
+    { name: "Leg extension", muscle_group: "Gambe", sub_focus: "Isolamento quadricipiti", equipment: "Macchina Leg Extension", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 12, rest: 75, limb_mode: "leg", extraNote: "" },
+    { name: "Leg curl sdraiato o seduto", muscle_group: "Gambe", sub_focus: "Isolamento femorali", equipment: "Macchina Leg Curl", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb_mode: "leg", extraNote: "" },
+    { name: "Polpacci (Calf raise)", muscle_group: "Gambe", sub_focus: "Gastrocnemio / soleo", equipment: "Macchina / Pressa", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb_mode: "leg", extraNote: "" },
+    { name: "Circuito Addominali D", muscle_group: "Core", sub_focus: "Cable crunch, flutter kicks, bicycle crunch, RKC plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb_mode: "bilateral", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" }
   ];
 
   const existingByName = new Map(state.exercises.map((e) => [e.name.toLowerCase(), e]));
   const missingEx = exercisesSpec.filter((e) => !existingByName.has(e.name.toLowerCase()));
 
   if (missingEx.length > 0) {
-    const rowsToInsert = missingEx.map((e) => {
-      const repDesc = e.rep_mode === "single" ? `${e.rep_min} reps` : `Range ${e.rep_min}-${e.rep_max} reps`;
-      const summary = [
-        `${e.sets} serie`,
-        repDesc,
-        `rec ${e.rest}s`,
-        e.limb,
-        e.extraNote
-      ].filter(Boolean).join(" · ");
-
-      return {
-        user_id: uid,
-        name: e.name,
-        muscle_group: e.muscle_group,
-        sub_focus: e.sub_focus || null,
-        equipment: e.equipment || null,
-        notes: summary || null
-      };
-    });
+    const rowsToInsert = missingEx.map((e) => ({
+      user_id: uid,
+      name: e.name,
+      muscle_group: e.muscle_group,
+      sub_focus: e.sub_focus || null,
+      equipment: e.equipment || null,
+      default_sets: e.sets,
+      default_rest_seconds: e.rest,
+      rep_mode: e.rep_mode,
+      rep_min: e.rep_min,
+      rep_max: e.rep_max,
+      limb_mode: e.limb_mode,
+      is_unilateral: e.limb_mode !== "bilateral",
+      notes: e.extraNote || null
+    }));
 
     const { error: exErr } = await supabaseClient
       .from("workout_exercises")
@@ -660,7 +786,7 @@ async function seedDefaultWorkoutPlan() {
       dayRow = createdDay;
     }
 
-    const existingItems = state.planItems.filter((i) => i.day_id === dayRow.id);
+    const existingItems = state.planItems.filter((i) => (i.day_id || i.workout_day_id) === dayRow.id);
     if (existingItems.length === 0) {
       const rowsToInsert = d.items
         .map((exName, idx) => {
@@ -671,9 +797,13 @@ async function seedDefaultWorkoutPlan() {
           return {
             user_id: uid,
             day_id: dayRow.id,
+            workout_day_id: dayRow.id,
             exercise_id: ex.id,
             target_sets: sp?.sets || 3,
             target_reps,
+            rep_mode: sp?.rep_mode || "range",
+            rep_min: sp?.rep_min || 6,
+            rep_max: sp?.rep_max || 10,
             rest_seconds: sp?.rest ?? 90,
             sort_order: idx
           };
@@ -681,12 +811,7 @@ async function seedDefaultWorkoutPlan() {
         .filter(Boolean);
 
       if (rowsToInsert.length > 0) {
-        let { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(rowsToInsert);
-        if (itemErr) {
-          const fallbackRows = rowsToInsert.map(({ rest_seconds, ...rest }) => rest);
-          const fallbackRes = await supabaseClient.from("workout_plan_items").insert(fallbackRows);
-          itemErr = fallbackRes.error;
-        }
+        const { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(rowsToInsert);
         if (itemErr) {
           if (el("planStatus")) el("planStatus").textContent = `Errore voci scheda: ${itemErr.message}`;
           return;
@@ -709,9 +834,9 @@ function renderSelectedDayPlan() {
   el("selectedDayEditor").classList.remove("hidden");
   el("selectedDayTitle").textContent = day.focus ? `${day.title} — ${day.focus}` : day.title;
 
-  const items = state.planItems.filter((item) => item.day_id === day.id);
+  const items = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === day.id);
   if (items.length === 0) {
-    el("planItemsList").innerHTML = '<div class="muted">Nessun esercizio assegnato a questa sessione.</div>';
+    el("planItemsList").innerHTML = '<div class="muted">Nessun esercizio assegnato a questa sessione. Puoi aggiungerne uno dalla scheda Esercizi.</div>';
     return;
   }
 
@@ -721,7 +846,7 @@ function renderSelectedDayPlan() {
     const limbMode = inferLimbMode(ex?.muscle_group, ex?.limb_mode, Boolean(ex?.is_unilateral));
     const limbLabel = getLimbLabel(limbMode);
     const repMode = item.rep_mode || ((item.rep_min && item.rep_max) ? "range" : "single");
-    const repLabel = formatRepSpec(repMode, item.rep_min, item.rep_max, item.target_reps);
+    const repLabel = formatRepSpec(repMode, item.rep_min ?? ex?.rep_min, item.rep_max ?? ex?.rep_max, item.target_reps);
 
     return `
       <div class="list-item">
@@ -741,54 +866,6 @@ function renderSelectedDayPlan() {
   }).join("");
 }
 
-async function addPlanItem() {
-  if (!state.selectedDayId) return;
-  const exercise_id = el("planExerciseSelect").value;
-  const target_sets = parseInt(el("planSetsInput").value, 10) || 3;
-  const rep_mode = el("planRepModeSelect").value || "range";
-  const singleRep = parseInt(el("planSingleRepsInput").value, 10) || 8;
-  const rep_min = rep_mode === "single" ? singleRep : (parseInt(el("planRepsMinInput").value, 10) || 4);
-  const rep_max = rep_mode === "single" ? singleRep : (parseInt(el("planRepsMaxInput").value, 10) || 8);
-  const target_reps = rep_mode === "single" ? `${rep_min}` : `${rep_min}-${rep_max}`;
-  const rest_seconds = parseInt(el("planRestInput").value, 10) || 90;
-
-  if (!exercise_id) {
-    alert("Seleziona un esercizio.");
-    return;
-  }
-
-  const currentItems = state.planItems.filter((i) => i.day_id === state.selectedDayId);
-  const payload = {
-    user_id: state.user.id,
-    day_id: state.selectedDayId,
-    exercise_id,
-    target_sets,
-    target_reps,
-    rest_seconds,
-    sort_order: currentItems.length
-  };
-
-  let { error } = await supabaseClient.from("workout_plan_items").insert(payload);
-  if (error) {
-    const fallbackRes = await supabaseClient.from("workout_plan_items").insert({
-      user_id: state.user.id,
-      day_id: state.selectedDayId,
-      exercise_id,
-      target_sets,
-      target_reps,
-      sort_order: currentItems.length
-    });
-    error = fallbackRes.error;
-  }
-
-  if (error) {
-    alert(`Errore aggiunta esercizio: ${error.message}`);
-    return;
-  }
-
-  await loadAllData();
-}
-
 async function deletePlanItem(id) {
   const { error } = await supabaseClient.from("workout_plan_items").delete().eq("id", id).eq("user_id", state.user.id);
   if (error) {
@@ -796,6 +873,144 @@ async function deletePlanItem(id) {
     return;
   }
   await loadAllData();
+}
+
+/* Mini Calendario Mensile in Log Allenamento */
+function renderMiniCalendar() {
+  const grid = el("miniCalGrid");
+  const label = el("miniCalMonthLabel");
+  if (!grid || !label) return;
+
+  const year = state.calYear;
+  const month = state.calMonth;
+  const monthFormatter = new Intl.DateTimeFormat("it-IT", { month: "long", year: "numeric" });
+  label.textContent = monthFormatter.format(new Date(year, month, 1));
+
+  const trainedDatesSet = new Set(
+    state.logs.map((l) => String(l.log_date || "").slice(0, 10)).filter(Boolean)
+  );
+  const selectedISO = el("logDateInput")?.value || todayISO();
+  const todayStr = todayISO();
+
+  const firstDay = new Date(year, month, 1);
+  const startWeekday = (firstDay.getDay() + 6) % 7; // Lunedì = 0 ... Domenica = 6
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  let cellsHtml = "";
+  for (let i = 0; i < startWeekday; i += 1) {
+    cellsHtml += '<div class="cal-cell empty"></div>';
+  }
+
+  for (let dayNum = 1; dayNum <= daysInMonth; dayNum += 1) {
+    const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+    const isTrained = trainedDatesSet.has(iso);
+    const isSelected = iso === selectedISO;
+    const isToday = iso === todayStr;
+
+    const classes = [
+      "cal-cell",
+      isTrained ? "trained" : "",
+      isSelected ? "selected" : "",
+      isToday ? "today" : ""
+    ].filter(Boolean).join(" ");
+
+    cellsHtml += `<button type="button" class="${classes}" onclick="selectCalendarDate('${iso}')">${dayNum}</button>`;
+  }
+
+  grid.innerHTML = cellsHtml;
+}
+
+function selectCalendarDate(iso) {
+  if (el("logDateInput")) {
+    el("logDateInput").value = iso;
+  }
+  renderMiniCalendar();
+  renderActiveSessionBanner();
+  syncLogWithSelectedExercise(false);
+}
+
+function changeCalendarMonth(delta) {
+  state.calMonth += delta;
+  if (state.calMonth < 0) {
+    state.calMonth = 11;
+    state.calYear -= 1;
+  } else if (state.calMonth > 11) {
+    state.calMonth = 0;
+    state.calYear += 1;
+  }
+  renderMiniCalendar();
+}
+
+function jumpCalendarToToday() {
+  const now = new Date();
+  state.calYear = now.getFullYear();
+  state.calMonth = now.getMonth();
+  selectCalendarDate(todayISO());
+}
+
+/* Banner sessione attiva in Log Allenamento */
+function renderActiveSessionBanner() {
+  const banner = el("activeSessionBanner");
+  const queueEl = el("activeSessionQueue");
+  const titleEl = el("activeSessionTitle");
+  if (!banner || !queueEl || !titleEl) return;
+
+  if (!state.activeSessionDayId) {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  const day = state.days.find((d) => d.id === state.activeSessionDayId);
+  if (!day) {
+    banner.classList.add("hidden");
+    return;
+  }
+
+  banner.classList.remove("hidden");
+  titleEl.textContent = day.title;
+
+  const activeDate = el("logDateInput")?.value || todayISO();
+  const currentExId = el("logExerciseSelect")?.value || "";
+  const items = state.planItems.filter((item) => (item.day_id || item.workout_day_id) === day.id);
+
+  if (items.length === 0) {
+    queueEl.innerHTML = '<div class="muted">Nessun esercizio in questa sessione.</div>';
+    return;
+  }
+
+  queueEl.innerHTML = items.map((item) => {
+    const ex = getExerciseById(item.exercise_id);
+    const exName = ex ? ex.name : "Esercizio";
+    const targetSets = item.target_sets || ex?.default_sets || 3;
+    const doneSets = state.logs.filter(
+      (l) => l.exercise_id === item.exercise_id && String(l.log_date).slice(0, 10) === activeDate
+    ).length;
+
+    const isSelected = item.exercise_id === currentExId;
+    const isDone = doneSets >= targetSets;
+    const cls = ["queue-item", isSelected ? "active" : "", isDone ? "done" : ""].filter(Boolean).join(" ");
+
+    return `
+      <div class="${cls}" onclick="pickSessionExercise('${escapeHtml(item.exercise_id)}')">
+        <span><strong>${escapeHtml(exName)}</strong></span>
+        <span class="badge ${isDone ? "" : "badge-red"}" style="margin-top: 0;">${doneSets} / ${targetSets} serie</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function pickSessionExercise(exerciseId) {
+  if (!el("logExerciseSelect")) return;
+  el("logExerciseSelect").value = exerciseId;
+  const activeDate = el("logDateInput")?.value || todayISO();
+  const doneToday = state.logs.filter(
+    (l) => l.exercise_id === exerciseId && String(l.log_date).slice(0, 10) === activeDate
+  ).length;
+  if (el("logSetInput")) {
+    el("logSetInput").value = String(doneToday + 1);
+  }
+  renderActiveSessionBanner();
+  syncLogWithSelectedExercise(true);
 }
 
 function syncLogWithSelectedExercise(applyDefaults = false) {
@@ -809,9 +1024,12 @@ function syncLogWithSelectedExercise(applyDefaults = false) {
   }
 
   const ex = getExerciseById(exId);
-  const planMatch = state.planItems.find((item) => item.exercise_id === exId);
+  const planMatch =
+    state.planItems.find((item) => (item.day_id || item.workout_day_id) === state.activeSessionDayId && item.exercise_id === exId) ||
+    state.planItems.find((item) => item.exercise_id === exId);
+
   const targetSets = planMatch?.target_sets || ex?.default_sets || 3;
-  const restSec = planMatch?.rest_seconds || ex?.default_rest_seconds || 90;
+  const restSec = planMatch?.rest_seconds ?? ex?.default_rest_seconds ?? 90;
   const repMode = planMatch?.rep_mode || ex?.rep_mode || ((planMatch?.rep_min && planMatch?.rep_max) ? "range" : "single");
   const repMin = planMatch?.rep_min ?? ex?.rep_min ?? 4;
   const repMax = planMatch?.rep_max ?? ex?.rep_max ?? 8;
@@ -868,6 +1086,11 @@ async function saveLog() {
   const set_number = parseInt(el("logSetInput").value, 10) || 1;
   const weight_kg = parseFloat(el("logWeightInput").value);
   const reps = parseInt(el("logRepsInput").value, 10);
+  const rep_mode = el("logRepModeSelect")?.value || "range";
+  const rep_min = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMinInput").value, 10) || null);
+  const rep_max = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMaxInput").value, 10) || null);
+  const limb_mode = el("logUnilateralSelect")?.value || "bilateral";
+  const is_unilateral = limb_mode !== "bilateral";
   const notes = el("logNotesInput").value.trim();
 
   if (!exercise_id) {
@@ -879,17 +1102,35 @@ async function saveLog() {
     return;
   }
 
-  const payload = {
+  const fullPayload = {
     user_id: state.user.id,
     exercise_id,
     log_date,
     set_number,
     weight_kg,
     reps,
+    rep_mode,
+    rep_min,
+    rep_max,
+    limb_mode,
+    is_unilateral,
     notes: notes || null
   };
 
-  const { error } = await supabaseClient.from("workout_logs").insert(payload);
+  let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
+  if (error) {
+    const fallbackRes = await supabaseClient.from("workout_logs").insert({
+      user_id: state.user.id,
+      exercise_id,
+      log_date,
+      set_number,
+      weight_kg,
+      reps,
+      notes: notes || null
+    });
+    error = fallbackRes.error;
+  }
+
   if (error) {
     el("logStatus").textContent = `Errore salvataggio: ${error.message}`;
     return;
@@ -905,7 +1146,7 @@ async function saveLog() {
 
   if (el("autoStartTimerCheck")?.checked) {
     const restSec = parseInt(el("restDurationInput")?.value, 10) || 90;
-    startTimer(restSec);
+    if (restSec > 0) startTimer(restSec);
   }
 }
 
@@ -969,21 +1210,46 @@ function bindEvents() {
   });
 
   el("quickGoLogBtn").addEventListener("click", () => setActiveTab("log"));
+  el("dashboardStartSessionBtn")?.addEventListener("click", () => startWorkoutSession());
+  el("startSessionBtn")?.addEventListener("click", () => startWorkoutSession());
+  el("endActiveSessionBtn")?.addEventListener("click", () => {
+    state.activeSessionDayId = null;
+    renderActiveSessionBanner();
+  });
+
   el("addDayBtn").addEventListener("click", addDay);
   el("seedPlanBtn").addEventListener("click", seedDefaultWorkoutPlan);
-  el("addPlanItemBtn").addEventListener("click", addPlanItem);
-  el("addExerciseBtn").addEventListener("click", addExercise);
+  el("addExerciseBtn").addEventListener("click", () => addExercise(false));
+  el("addAndAssignExerciseBtn")?.addEventListener("click", () => addExercise(true));
 
   el("exGroupInput").addEventListener("change", applySuggestedLimbForGroup);
   el("exRepModeSelect").addEventListener("change", () => updateRepModeVisibility("ex"));
-  el("planRepModeSelect").addEventListener("change", () => updateRepModeVisibility("plan"));
   el("logRepModeSelect").addEventListener("change", () => updateRepModeVisibility("log"));
 
+  el("calPrevMonthBtn")?.addEventListener("click", () => changeCalendarMonth(-1));
+  el("calNextMonthBtn")?.addEventListener("click", () => changeCalendarMonth(1));
+  el("calTodayBtn")?.addEventListener("click", jumpCalendarToToday);
+
   el("saveLogBtn").addEventListener("click", saveLog);
-  el("logExerciseSelect").addEventListener("change", () => syncLogWithSelectedExercise(true));
+  el("logExerciseSelect").addEventListener("change", () => {
+    renderActiveSessionBanner();
+    syncLogWithSelectedExercise(true);
+  });
   el("logSetInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
   el("logTargetSetsInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
-  el("logDateInput").addEventListener("change", () => syncLogWithSelectedExercise(false));
+  el("logDateInput").addEventListener("change", () => {
+    const val = el("logDateInput").value;
+    if (val) {
+      const [y, m] = val.split("-").map(Number);
+      if (!Number.isNaN(y) && !Number.isNaN(m)) {
+        state.calYear = y;
+        state.calMonth = m - 1;
+      }
+    }
+    renderMiniCalendar();
+    renderActiveSessionBanner();
+    syncLogWithSelectedExercise(false);
+  });
   el("historyFilterSelect").addEventListener("change", renderHistory);
 
   el("startTimerBtn").addEventListener("click", () => {
