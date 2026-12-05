@@ -6,7 +6,7 @@
   <title>MyWorkoutPlanner</title>
   <link id="favicon-link" rel="icon" type="image/jpeg" href="./IMG_2986.jpeg" />
   <link id="apple-icon-link" rel="apple-touch-icon" href="./IMG_2986.jpeg" />
-  <meta name="theme-color" content="#09090b" />
+  <meta name="theme-color" content="#111214" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MyWorkoutPlanner" />
@@ -16,18 +16,17 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #070709;
-      --card: #111018;
-      --card-2: #191624;
-      --border: #2c2440;
-      --text: #f5f3ff;
-      --muted: #a79ec2;
-      --purple: #9333ea;
-      --purple-bright: #a855f7;
-      --purple-soft: rgba(168, 85, 247, 0.16);
-      --yellow: #facc15;
-      --yellow-hover: #fde047;
-      --yellow-soft: rgba(250, 204, 21, 0.14);
+      --bg: #111214;
+      --card: #1a1c20;
+      --card-2: #22252b;
+      --border: #313640;
+      --text: #ffffff;
+      --muted: #9ca3af;
+      --accent: #ef4444;
+      --accent-hover: #f87171;
+      --accent-soft: rgba(239, 68, 68, 0.16);
+      --secondary: #14b8a6;
+      --secondary-soft: rgba(20, 184, 166, 0.16);
       --danger: #f87171;
     }
 
@@ -77,13 +76,13 @@
       height: 72px;
       border-radius: 16px;
       background: #ffffff;
-      border: 2px solid var(--yellow);
+      border: 2px solid var(--accent);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 10px;
-      box-shadow: 0 0 24px rgba(168, 85, 247, 0.28);
+      box-shadow: 0 0 24px rgba(20, 184, 166, 0.22);
     }
 
     .logo-frame.sm {
@@ -106,17 +105,17 @@
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--yellow);
+      color: var(--secondary);
     }
 
     header {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(7, 7, 9, 0.94);
+      background: rgba(17, 18, 20, 0.95);
       backdrop-filter: blur(10px);
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 16px;
@@ -146,8 +145,7 @@
 
     .header-actions {
       display: flex;
-      flex-direction: column;
-      align-items: flex-end;
+      align-items: center;
       gap: 8px;
       flex-shrink: 0;
     }
@@ -168,27 +166,18 @@
       transition: all 0.15s ease;
     }
     .btn:hover {
-      border-color: var(--purple-bright);
-      background: #221c33;
+      border-color: var(--secondary);
+      background: #282c34;
     }
     .btn-primary {
-      background: var(--yellow);
-      border-color: var(--yellow);
-      color: #09090b;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
       font-weight: 700;
     }
     .btn-primary:hover {
-      background: var(--yellow-hover);
-      border-color: var(--yellow-hover);
-    }
-    .btn-link {
-      background: var(--purple-soft);
-      border-color: var(--purple-bright);
-      color: #e9d5ff;
-      font-weight: 600;
-    }
-    .btn-link:hover {
-      background: rgba(168, 85, 247, 0.26);
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
     .btn-danger {
       background: rgba(248, 113, 113, 0.12);
@@ -217,13 +206,13 @@
     }
     .tab-btn:hover {
       color: var(--text);
-      border-color: var(--purple-bright);
+      border-color: var(--secondary);
     }
     .tab-btn.active {
-      background: var(--purple);
-      border-color: var(--purple-bright);
+      background: var(--accent);
+      border-color: var(--accent);
       color: #ffffff;
-      box-shadow: 0 0 16px rgba(147, 51, 234, 0.35);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.3);
     }
 
     .card {
@@ -243,7 +232,7 @@
       font-size: 0.92rem;
       font-weight: 700;
       margin-bottom: 8px;
-      color: var(--yellow);
+      color: var(--secondary);
     }
 
     .grid-2 {
@@ -269,7 +258,7 @@
       font-size: 1.45rem;
       font-weight: 700;
       margin-top: 2px;
-      color: var(--yellow);
+      color: var(--secondary);
     }
 
     label {
@@ -293,12 +282,12 @@
     input[type="checkbox"] {
       width: auto;
       margin-bottom: 0;
-      accent-color: var(--purple-bright);
+      accent-color: var(--accent);
     }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--purple-bright);
-      box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
+      border-color: var(--secondary);
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
     }
     textarea { min-height: 64px; resize: vertical; }
 
@@ -334,23 +323,23 @@
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
-      background: var(--purple-soft);
-      border: 1px solid rgba(168, 85, 247, 0.35);
-      color: #e9d5ff;
+      background: var(--secondary-soft);
+      border: 1px solid rgba(20, 184, 166, 0.35);
+      color: #99f6e4;
       margin-right: 6px;
       margin-top: 5px;
     }
-    .badge-yellow {
-      background: var(--yellow-soft);
-      border-color: rgba(250, 204, 21, 0.45);
-      color: var(--yellow);
+    .badge-red {
+      background: var(--accent-soft);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
     }
     .muted { color: var(--muted); font-size: 0.85rem; }
     .hidden { display: none !important; }
     .status-msg {
       font-size: 0.85rem;
       margin-top: 8px;
-      color: var(--yellow);
+      color: var(--secondary);
     }
     .error-msg {
       font-size: 0.85rem;
@@ -374,15 +363,15 @@
       font-weight: 600;
     }
     .pill.active {
-      background: var(--yellow);
-      border-color: var(--yellow);
-      color: #09090b;
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
       font-weight: 700;
     }
 
     .timer-box {
       background: var(--card-2);
-      border: 1px solid var(--purple-bright);
+      border: 1px solid var(--secondary);
       border-radius: 14px;
       padding: 14px;
       margin-top: 14px;
@@ -390,7 +379,7 @@
     .timer-display {
       font-size: 2.1rem;
       font-weight: 700;
-      color: var(--yellow);
+      color: var(--secondary);
       letter-spacing: 0.04em;
       margin: 4px 0 8px;
     }
@@ -442,7 +431,7 @@
           </div>
         </div>
         <div class="header-actions">
-          <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-link">← Dieta</a>
+          <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-primary">Dieta</a>
           <button id="logoutBtn" class="btn hidden">Esci</button>
         </div>
       </header>
@@ -462,7 +451,7 @@
           <p class="muted" style="margin-bottom: 12px;">
             Passa subito alla registrazione delle serie per la sessione odierna.
           </p>
-          <button id="quickGoLogBtn" class="btn btn-primary">🏋️ Registra serie oggi</button>
+          <button id="quickGoLogBtn" class="btn btn-primary">Registra serie oggi</button>
         </div>
 
         <div class="grid-2" style="margin-bottom: 14px;">
@@ -520,10 +509,21 @@
                 <input id="planSetsInput" type="number" min="1" max="20" value="3" />
               </div>
               <div>
+                <label for="planRepModeSelect">Modalità ripetizioni</label>
+                <select id="planRepModeSelect">
+                  <option value="range">A range (Min - Max)</option>
+                  <option value="single">Ripetizione normale (singola)</option>
+                </select>
+              </div>
+              <div id="planSingleRepsBox" class="hidden">
+                <label for="planSingleRepsInput">Ripetizioni target</label>
+                <input id="planSingleRepsInput" type="number" min="1" max="100" value="8" />
+              </div>
+              <div id="planRangeMinBox">
                 <label for="planRepsMinInput">Range ripetizioni — Minimo</label>
                 <input id="planRepsMinInput" type="number" min="1" max="100" value="4" placeholder="Es. 4" />
               </div>
-              <div>
+              <div id="planRangeMaxBox">
                 <label for="planRepsMaxInput">Range ripetizioni — Massimo</label>
                 <input id="planRepsMaxInput" type="number" min="1" max="100" value="8" placeholder="Es. 8" />
               </div>
@@ -579,23 +579,33 @@
               <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 6" />
             </div>
             <div>
+              <label for="logRepModeSelect">Tipo ripetizione</label>
+              <select id="logRepModeSelect">
+                <option value="range">A range (Min - Max)</option>
+                <option value="single">Ripetizione normale</option>
+              </select>
+            </div>
+            <div id="logRangeMinBox">
               <label for="logRepRangeMinInput">Range rep Min</label>
               <input id="logRepRangeMinInput" type="number" min="1" max="100" value="4" placeholder="Min" />
             </div>
-            <div>
+            <div id="logRangeMaxBox">
               <label for="logRepRangeMaxInput">Range rep Max</label>
               <input id="logRepRangeMaxInput" type="number" min="1" max="100" value="8" placeholder="Max" />
+            </div>
+            <div>
+              <label for="logUnilateralSelect">Modalità arto</label>
+              <select id="logUnilateralSelect">
+                <option value="bilateral">Bilaterale</option>
+                <option value="arm">Mono braccio</option>
+                <option value="leg">Mono gamba</option>
+              </select>
             </div>
             <div>
               <label for="logNotesInput">Note / sensazione</label>
               <input id="logNotesInput" type="text" placeholder="Es. ultima rep pulita, fermo 1s" />
             </div>
           </div>
-
-          <label class="checkbox-row" for="logUnilateralCheck">
-            <input id="logUnilateralCheck" type="checkbox" />
-            <span id="logUnilateralLabel">Mono-arto (mono braccio / mono gamba)</span>
-          </label>
 
           <label class="checkbox-row" for="autoStartTimerCheck">
             <input id="autoStartTimerCheck" type="checkbox" checked />
@@ -609,7 +619,7 @@
           <div class="timer-box">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
               <span class="eyebrow">Timer recupero</span>
-              <span id="timerSetsProgress" class="badge badge-yellow">Serie 0 / 3</span>
+              <span id="timerSetsProgress" class="badge badge-red">Serie 0 / 3</span>
             </div>
             <div id="restTimerDisplay" class="timer-display">01:30</div>
             <div class="grid-3">
@@ -666,19 +676,33 @@
               <input id="exDefaultRestInput" type="number" min="10" max="600" value="90" />
             </div>
             <div>
+              <label for="exRepModeSelect">Modalità ripetizioni</label>
+              <select id="exRepModeSelect">
+                <option value="range">A range (Min - Max)</option>
+                <option value="single">Ripetizione normale</option>
+              </select>
+            </div>
+            <div id="exSingleRepsBox" class="hidden">
+              <label for="exSingleRepsInput">Ripetizioni standard</label>
+              <input id="exSingleRepsInput" type="number" min="1" max="100" value="8" />
+            </div>
+            <div id="exRangeMinBox">
               <label for="exRepMinInput">Range ripetizioni — Min</label>
               <input id="exRepMinInput" type="number" min="1" max="100" value="4" />
             </div>
-            <div>
+            <div id="exRangeMaxBox">
               <label for="exRepMaxInput">Range ripetizioni — Max</label>
               <input id="exRepMaxInput" type="number" min="1" max="100" value="8" />
             </div>
+            <div>
+              <label for="exUnilateralSelect">Mono-arto</label>
+              <select id="exUnilateralSelect">
+                <option value="bilateral">Bilaterale</option>
+                <option value="arm">Mono braccio</option>
+                <option value="leg">Mono gamba</option>
+              </select>
+            </div>
           </div>
-
-          <label class="checkbox-row" for="exUnilateralInput">
-            <input id="exUnilateralInput" type="checkbox" />
-            <span id="exUnilateralLabel">Mono-arto (mono braccio per braccia / mono gamba per gambe)</span>
-          </label>
 
           <label for="exNotesInput">Note esecuzione</label>
           <textarea id="exNotesInput" placeholder="Dettagli tecnici, angoli, setup..."></textarea>
