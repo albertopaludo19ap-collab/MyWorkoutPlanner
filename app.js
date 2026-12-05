@@ -440,7 +440,7 @@ async function addExercise(forceAssign = false) {
   const limb_mode = el("exUnilateralSelect").value || "bilateral";
   const is_unilateral = limb_mode !== "bilateral";
   const notes = el("exNotesInput").value.trim();
-  let targetDayId = el("exAssignDaySelect")?.value || "";
+  const targetDayId = el("exAssignDaySelect")?.value || "";
 
   if (!name) {
     el("exStatus").textContent = "Inserisci il nome dell'esercizio.";
@@ -460,8 +460,8 @@ async function addExercise(forceAssign = false) {
     user_id: state.user.id,
     name,
     muscle_group,
-    sub_focus: sub_focus || null,
-    equipment: equipment || null,
+    sub_focus: sub_focus || "",
+    equipment: equipment || "",
     default_sets,
     default_rest_seconds,
     rep_mode,
@@ -469,7 +469,7 @@ async function addExercise(forceAssign = false) {
     rep_max,
     limb_mode,
     is_unilateral,
-    notes: notes || null
+    notes: notes || ""
   };
 
   let { data: createdEx, error } = await supabaseClient
@@ -485,9 +485,9 @@ async function addExercise(forceAssign = false) {
         user_id: state.user.id,
         name,
         muscle_group,
-        sub_focus: sub_focus || null,
-        equipment: equipment || null,
-        notes: notes || null
+        sub_focus: sub_focus || "",
+        equipment: equipment || "",
+        notes: notes || ""
       })
       .select()
       .single();
@@ -523,6 +523,7 @@ async function addExercise(forceAssign = false) {
       const fbItem = await supabaseClient.from("workout_plan_items").insert({
         user_id: state.user.id,
         day_id: targetDayId,
+        workout_day_id: targetDayId,
         exercise_id: createdEx.id,
         target_sets: default_sets,
         target_reps,
@@ -628,7 +629,7 @@ async function addDay() {
     .insert({
       user_id: state.user.id,
       title,
-      focus: focus || null
+      focus: focus || ""
     })
     .select()
     .single();
@@ -689,8 +690,8 @@ async function seedDefaultWorkoutPlan() {
       user_id: uid,
       name: e.name,
       muscle_group: e.muscle_group,
-      sub_focus: e.sub_focus || null,
-      equipment: e.equipment || null,
+      sub_focus: e.sub_focus || "",
+      equipment: e.equipment || "",
       default_sets: e.sets,
       default_rest_seconds: e.rest,
       rep_mode: e.rep_mode,
@@ -698,7 +699,7 @@ async function seedDefaultWorkoutPlan() {
       rep_max: e.rep_max,
       limb_mode: e.limb_mode,
       is_unilateral: e.limb_mode !== "bilateral",
-      notes: e.extraNote || null
+      notes: e.extraNote || ""
     }));
 
     const { error: exErr } = await supabaseClient
@@ -893,7 +894,7 @@ function renderMiniCalendar() {
   const todayStr = todayISO();
 
   const firstDay = new Date(year, month, 1);
-  const startWeekday = (firstDay.getDay() + 6) % 7; // Lunedì = 0 ... Domenica = 6
+  const startWeekday = (firstDay.getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
   let cellsHtml = "";
@@ -1114,7 +1115,7 @@ async function saveLog() {
     rep_max,
     limb_mode,
     is_unilateral,
-    notes: notes || null
+    notes: notes || ""
   };
 
   let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
@@ -1126,7 +1127,7 @@ async function saveLog() {
       set_number,
       weight_kg,
       reps,
-      notes: notes || null
+      notes: notes || ""
     });
     error = fallbackRes.error;
   }
