@@ -26,7 +26,7 @@
       --accent-hover: #f87171;
       --accent-soft: rgba(239, 68, 68, 0.16);
       --secondary: #14b8a6;
-      --secondary-soft: rgba(20, 184, 166, 0.16);
+      --secondary-soft: rgba(20, 184, 166, 0.22);
       --danger: #f87171;
     }
 
@@ -209,7 +209,7 @@
       font-weight: 700;
     }
     .btn-secondary:hover {
-      background: rgba(20, 184, 166, 0.25);
+      background: rgba(20, 184, 166, 0.3);
       border-color: var(--secondary);
     }
     .btn-danger {
@@ -429,6 +429,137 @@
       flex-wrap: wrap;
       align-items: center;
     }
+
+    /* Mini Calendario Allenamenti */
+    .mini-cal-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .mini-cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .mini-cal-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      text-transform: capitalize;
+    }
+    .mini-cal-nav {
+      display: flex;
+      gap: 6px;
+    }
+    .mini-cal-nav button {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-cal-nav button:hover {
+      border-color: var(--secondary);
+    }
+    .mini-cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .mini-cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+    .cal-cell {
+      aspect-ratio: 1 / 1;
+      max-height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .cal-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+    .cal-cell.trained {
+      background: var(--secondary);
+      border-color: var(--secondary);
+      color: #042f2e;
+      font-weight: 800;
+      box-shadow: 0 0 8px rgba(20, 184, 166, 0.35);
+    }
+    .cal-cell.selected {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    .cal-cell.today:not(.trained) {
+      border-color: var(--accent);
+      color: #fca5a5;
+    }
+    .mini-cal-legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 4px;
+    }
+
+    /* Checklist sessione attiva in Log */
+    .session-queue {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-size: 0.84rem;
+    }
+    .queue-item.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .queue-item.done {
+      border-color: rgba(20, 184, 166, 0.5);
+    }
   </style>
 </head>
 <body>
@@ -488,9 +619,12 @@
         <div class="card">
           <h2 class="font-editorial">Azione rapida</h2>
           <p class="muted" style="margin-bottom: 12px;">
-            Passa subito alla registrazione delle serie per la sessione odierna.
+            Scegli una giornata dalla scheda per avviare subito l'allenamento o registra una singola serie.
           </p>
-          <button id="quickGoLogBtn" class="btn btn-primary">Registra serie oggi</button>
+          <div class="btn-row">
+            <button id="dashboardStartSessionBtn" class="btn btn-primary">Avvia sessione selezionata</button>
+            <button id="quickGoLogBtn" class="btn btn-secondary">Vai a Log Allenamento</button>
+          </div>
         </div>
 
         <div class="grid-2" style="margin-bottom: 14px;">
@@ -540,43 +674,12 @@
           <div id="dayPills" class="day-pills"></div>
 
           <div id="selectedDayEditor" class="hidden">
-            <h3 id="selectedDayTitle">Sessione selezionata</h3>
-            <div class="grid-2">
-              <div>
-                <label for="planExerciseSelect">Esercizio</label>
-                <select id="planExerciseSelect"></select>
-              </div>
-              <div>
-                <label for="planSetsInput">Quantità serie target</label>
-                <input id="planSetsInput" type="number" min="1" max="20" value="3" />
-              </div>
-              <div>
-                <label for="planRepModeSelect">Modalità ripetizioni</label>
-                <select id="planRepModeSelect">
-                  <option value="range">A range (Min - Max)</option>
-                  <option value="single">Ripetizione normale (singola)</option>
-                </select>
-              </div>
-              <div id="planSingleRepsBox" class="hidden">
-                <label for="planSingleRepsInput">Ripetizioni target</label>
-                <input id="planSingleRepsInput" type="number" min="1" max="100" value="8" />
-              </div>
-              <div id="planRangeMinBox">
-                <label for="planRepsMinInput">Range ripetizioni — Minimo</label>
-                <input id="planRepsMinInput" type="number" min="1" max="100" value="4" placeholder="Es. 4" />
-              </div>
-              <div id="planRangeMaxBox">
-                <label for="planRepsMaxInput">Range ripetizioni — Massimo</label>
-                <input id="planRepsMaxInput" type="number" min="1" max="100" value="8" placeholder="Es. 8" />
-              </div>
-              <div>
-                <label for="planRestInput">Recupero timer (sec)</label>
-                <input id="planRestInput" type="number" min="10" max="600" value="90" />
-              </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+              <h3 id="selectedDayTitle" style="margin-bottom: 0;">Sessione selezionata</h3>
+              <button id="startSessionBtn" type="button" class="btn btn-primary">Avvia sessione</button>
             </div>
-            <button id="addPlanItemBtn" class="btn btn-primary">Aggiungi esercizio alla sessione</button>
 
-            <div style="margin-top: 14px;">
+            <div>
               <h3>Esercizi nella sessione</h3>
               <div id="planItemsList"></div>
             </div>
@@ -588,6 +691,38 @@
       <section id="tab-log" class="tab-panel hidden">
         <div class="card">
           <h2 class="font-editorial">Registra una serie</h2>
+
+          <!-- Mini Calendario Mensile -->
+          <div class="mini-cal-card">
+            <div class="mini-cal-header">
+              <span id="miniCalMonthLabel" class="mini-cal-title">Mese</span>
+              <div class="mini-cal-nav">
+                <button id="calPrevMonthBtn" type="button" aria-label="Mese precedente">‹</button>
+                <button id="calTodayBtn" type="button">Oggi</button>
+                <button id="calNextMonthBtn" type="button" aria-label="Mese successivo">›</button>
+              </div>
+            </div>
+            <div class="mini-cal-weekdays">
+              <span>Lun</span><span>Mar</span><span>Mer</span><span>Gio</span><span>Ven</span><span>Sab</span><span>Dom</span>
+            </div>
+            <div id="miniCalGrid" class="mini-cal-grid"></div>
+            <div class="mini-cal-legend">
+              <span><span class="legend-dot" style="background: var(--secondary);"></span>Allenamento svolto</span>
+              <span><span class="legend-dot" style="border: 2px solid var(--accent);"></span>Giorno selezionato</span>
+            </div>
+          </div>
+
+          <!-- Sessione in corso (se avviata da Scheda / Giorni) -->
+          <div id="activeSessionBanner" class="comparison-box hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <span class="eyebrow">Sessione in corso</span>
+                <div id="activeSessionTitle" style="font-weight: 700; font-size: 0.98rem;"></div>
+              </div>
+              <button id="endActiveSessionBtn" type="button" class="btn" style="padding: 5px 10px; font-size: 0.78rem;">Chiudi sessione</button>
+            </div>
+            <div id="activeSessionQueue" class="session-queue"></div>
+          </div>
 
           <div class="comparison-box">
             <h3>Confronto serie precedenti</h3>
@@ -744,11 +879,20 @@
                 <option value="leg">Mono gamba</option>
               </select>
             </div>
+            <div>
+              <label for="exAssignDaySelect">Inserisci anche in una scheda</label>
+              <select id="exAssignDaySelect">
+                <option value="">Solo nel catalogo (nessuna scheda)</option>
+              </select>
+            </div>
           </div>
 
           <label for="exNotesInput">Note esecuzione</label>
           <textarea id="exNotesInput" placeholder="Dettagli tecnici, angoli, setup..."></textarea>
-          <button id="addExerciseBtn" class="btn btn-primary">Salva esercizio</button>
+          <div class="btn-row">
+            <button id="addExerciseBtn" class="btn btn-primary">Salva esercizio</button>
+            <button id="addAndAssignExerciseBtn" type="button" class="btn btn-secondary">Salva e inserisci nella scheda</button>
+          </div>
           <div id="exStatus" class="status-msg"></div>
         </div>
 
