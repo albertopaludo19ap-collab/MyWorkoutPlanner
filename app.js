@@ -95,6 +95,24 @@ function formatRepSpec(mode, minReps, maxReps, fallbackText = "") {
   return fallbackText ? `${fallbackText} reps` : "";
 }
 
+function formatSheetInterval(mode, minReps, maxReps, fallbackText = "") {
+  const minVal = parseInt(minReps, 10);
+  const maxVal = parseInt(maxReps, 10);
+
+  if (mode === "single") {
+    if (!Number.isNaN(minVal) && minVal > 0) return `${minVal}`;
+    if (fallbackText) return `${fallbackText}`;
+    return "8-10";
+  }
+
+  if (!Number.isNaN(minVal) && !Number.isNaN(maxVal)) {
+    return `${minVal}-${maxVal}`;
+  }
+  if (!Number.isNaN(minVal)) return `${minVal}`;
+  if (!Number.isNaN(maxVal)) return `${maxVal}`;
+  return fallbackText || "8-10";
+}
+
 function updateRepModeVisibility(prefix) {
   const modeSelect = el(`${prefix}RepModeSelect`);
   if (!modeSelect) return;
@@ -435,8 +453,8 @@ async function addExercise(forceAssign = false) {
   const default_rest_seconds = parseInt(el("exDefaultRestInput").value, 10) || 90;
   const rep_mode = el("exRepModeSelect").value || "range";
   const singleRepVal = parseInt(el("exSingleRepsInput").value, 10) || 8;
-  const rep_min = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMinInput").value, 10) || 4);
-  const rep_max = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMaxInput").value, 10) || 8);
+  const rep_min = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMinInput").value, 10) || 8);
+  const rep_max = rep_mode === "single" ? singleRepVal : (parseInt(el("exRepMaxInput").value, 10) || 10);
   const limb_mode = el("exUnilateralSelect").value || "bilateral";
   const is_unilateral = limb_mode !== "bilateral";
   const notes = el("exNotesInput").value.trim();
@@ -611,7 +629,7 @@ function startWorkoutSession(dayId = null) {
 
   setActiveTab("log");
   syncLogWithSelectedExercise(true);
-  el("logStatus").textContent = "Sessione avviata! Registra la prima serie.";
+  el("logStatus").textContent = "Sessione avviata! Seleziona o registra la serie.";
 }
 
 async function addDay() {
@@ -794,7 +812,7 @@ async function seedDefaultWorkoutPlan() {
           const ex = allExByName.get(exName.toLowerCase());
           const sp = specByName.get(exName.toLowerCase());
           if (!ex) return null;
-          const target_reps = sp?.rep_mode === "single" ? `${sp.rep_min}` : `${sp?.rep_min || 6}-${sp?.rep_max || 10}`;
+          const target_reps = sp?.rep_mode === "single" ? `${sp.rep_min}` : `${sp?.rep_min || 8}-${sp?.rep_max || 10}`;
           return {
             user_id: uid,
             day_id: dayRow.id,
@@ -803,7 +821,7 @@ async function seedDefaultWorkoutPlan() {
             target_sets: sp?.sets || 3,
             target_reps,
             rep_mode: sp?.rep_mode || "range",
-            rep_min: sp?.rep_min || 6,
+            rep_min: sp?.rep_min || 8,
             rep_max: sp?.rep_max || 10,
             rest_seconds: sp?.rest ?? 90,
             sort_order: idx
@@ -874,6 +892,74 @@ async function deletePlanItem(id) {
     return;
   }
   await loadAllData();
+}
+
+/* Tabella Serie Esercizio: SERIE | KG | INTERVALLO DI RIPETIZIONI */
+function renderExerciseSetsSheet(ex, planMatch, exLogs, activeDate, repMode, repMin, repMax, targetSets) {
+  const bodyEl = el("exerciseSetsSheetBody");
+  if (!bodyEl) return;
+
+  const intervalText = formatSheetInterval(repMode, repMin, repMax, planMatch?.target_reps);
+  const warmupInterval = repMode === "single" ? `${repMin || 8}` : `${repMin || 8}`;
+  const currentSetNum = parseInt(el("logSetInput")?.value, 10);
+
+  const dateLogs = exLogs.filter((l) => String(l.log_date).slice(0, 10) === activeDate);
+  const logBySet = new Map();
+  dateLogs.forEach((l) => {
+    const sNum = Number(l.set_number);
+    if (!logBySet.has(sNum)) logBySet.set(sNum, l);
+  });
+
+  const rows = [
+    { setNum: 0, label: "W", isWarmup: true, interval: warmupInterval }
+  ];
+
+  for (let s = 1; s <= targetSets; s += 1) {
+    rows.push({ setNum: s, label: String(s), isWarmup: false, interval: intervalText });
+  }
+
+  bodyEl.innerHTML = rows.map((r) => {
+    const logged = logBySet.get(r.setNum);
+    const kgDisplay = logged != null && logged.weight_kg !== "" && logged.weight_kg != null
+      ? `${escapeHtml(logged.weight_kg)}`
+      : "-";
+    const isActive = currentSetNum === r.setNum;
+    const isLogged = logged != null;
+
+    const rowClasses = [
+      "sets-sheet-row",
+      isActive ? "active-row" : "",
+      isLogged ? "logged-row" : ""
+    ].filter(Boolean).join(" ");
+
+    const serieClasses = ["sheet-serie", r.isWarmup ? "warmup" : ""].filter(Boolean).join(" ");
+
+    return `
+      <div class="${rowClasses}" onclick="selectSheetRow(${r.setNum})">
+        <span class="${serieClasses}">${escapeHtml(r.label)}</span>
+        <span class="sheet-kg">${kgDisplay}</span>
+        <span class="sheet-reps">${escapeHtml(r.interval)}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectSheetRow(setNum) {
+  if (el("logSetInput")) {
+    el("logSetInput").value = String(setNum);
+  }
+  const exId = el("logExerciseSelect")?.value;
+  const activeDate = el("logDateInput")?.value || todayISO();
+  const match = state.logs.find(
+    (l) => l.exercise_id === exId && String(l.log_date).slice(0, 10) === activeDate && Number(l.set_number) === Number(setNum)
+  );
+  if (match && el("logWeightInput") && match.weight_kg != null) {
+    el("logWeightInput").value = String(match.weight_kg);
+  }
+  if (match && el("logRepsInput") && match.reps != null) {
+    el("logRepsInput").value = String(match.reps);
+  }
+  syncLogWithSelectedExercise(false);
 }
 
 /* Mini Calendario Mensile in Log Allenamento */
@@ -1016,11 +1102,13 @@ function pickSessionExercise(exerciseId) {
 
 function syncLogWithSelectedExercise(applyDefaults = false) {
   const exId = el("logExerciseSelect")?.value;
+  const activeDate = el("logDateInput")?.value || todayISO();
 
   if (!exId) {
     el("lastExerciseHint").textContent = "Nessun esercizio selezionato.";
     el("previousSetsList").innerHTML = "";
     el("timerSetsProgress").textContent = "Serie 0 / 0";
+    if (el("exerciseSetsSheetBody")) el("exerciseSetsSheetBody").innerHTML = "";
     return;
   }
 
@@ -1032,8 +1120,8 @@ function syncLogWithSelectedExercise(applyDefaults = false) {
   const targetSets = planMatch?.target_sets || ex?.default_sets || 3;
   const restSec = planMatch?.rest_seconds ?? ex?.default_rest_seconds ?? 90;
   const repMode = planMatch?.rep_mode || ex?.rep_mode || ((planMatch?.rep_min && planMatch?.rep_max) ? "range" : "single");
-  const repMin = planMatch?.rep_min ?? ex?.rep_min ?? 4;
-  const repMax = planMatch?.rep_max ?? ex?.rep_max ?? 8;
+  const repMin = planMatch?.rep_min ?? ex?.rep_min ?? 8;
+  const repMax = planMatch?.rep_max ?? ex?.rep_max ?? 10;
   const limbMode = inferLimbMode(ex?.muscle_group, ex?.limb_mode, Boolean(ex?.is_unilateral));
 
   if (applyDefaults) {
@@ -1051,9 +1139,14 @@ function syncLogWithSelectedExercise(applyDefaults = false) {
   }
 
   const exLogs = state.logs.filter((l) => l.exercise_id === exId);
-  const todayLogsCount = exLogs.filter((l) => String(l.log_date).slice(0, 10) === (el("logDateInput")?.value || todayISO())).length;
+  const todayLogsCount = exLogs.filter((l) => String(l.log_date).slice(0, 10) === activeDate).length;
   const activeTargetSets = parseInt(el("logTargetSetsInput")?.value, 10) || targetSets;
+  const activeRepMode = el("logRepModeSelect")?.value || repMode;
+  const activeRepMin = parseInt(el("logRepRangeMinInput")?.value, 10) || repMin;
+  const activeRepMax = parseInt(el("logRepRangeMaxInput")?.value, 10) || repMax;
+
   el("timerSetsProgress").textContent = `Serie ${todayLogsCount} / ${activeTargetSets}`;
+  renderExerciseSetsSheet(ex, planMatch, exLogs, activeDate, activeRepMode, activeRepMin, activeRepMax, activeTargetSets);
 
   const currentSetNum = parseInt(el("logSetInput")?.value, 10) || 1;
   const sameSetPrev = exLogs.find((l) => Number(l.set_number) === currentSetNum) || exLogs[0] || null;
@@ -1084,7 +1177,8 @@ async function saveLog() {
   el("logStatus").textContent = "";
   const log_date = el("logDateInput").value || todayISO();
   const exercise_id = el("logExerciseSelect").value;
-  const set_number = parseInt(el("logSetInput").value, 10) || 1;
+  const set_number = parseInt(el("logSetInput").value, 10);
+  const safeSetNumber = Number.isNaN(set_number) ? 1 : set_number;
   const weight_kg = parseFloat(el("logWeightInput").value);
   const reps = parseInt(el("logRepsInput").value, 10);
   const rep_mode = el("logRepModeSelect")?.value || "range";
@@ -1107,7 +1201,7 @@ async function saveLog() {
     user_id: state.user.id,
     exercise_id,
     log_date,
-    set_number,
+    set_number: safeSetNumber,
     weight_kg,
     reps,
     rep_mode,
@@ -1124,7 +1218,7 @@ async function saveLog() {
       user_id: state.user.id,
       exercise_id,
       log_date,
-      set_number,
+      set_number: safeSetNumber,
       weight_kg,
       reps,
       notes: notes || ""
@@ -1138,7 +1232,7 @@ async function saveLog() {
   }
 
   const targetSets = parseInt(el("logTargetSetsInput")?.value, 10) || 3;
-  const nextSet = set_number < targetSets ? set_number + 1 : 1;
+  const nextSet = safeSetNumber < targetSets ? safeSetNumber + 1 : 1;
   el("logSetInput").value = String(nextSet);
   el("logNotesInput").value = "";
   el("logStatus").textContent = "Serie salvata!";
@@ -1225,7 +1319,12 @@ function bindEvents() {
 
   el("exGroupInput").addEventListener("change", applySuggestedLimbForGroup);
   el("exRepModeSelect").addEventListener("change", () => updateRepModeVisibility("ex"));
-  el("logRepModeSelect").addEventListener("change", () => updateRepModeVisibility("log"));
+  el("logRepModeSelect").addEventListener("change", () => {
+    updateRepModeVisibility("log");
+    syncLogWithSelectedExercise(false);
+  });
+  el("logRepRangeMinInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
+  el("logRepRangeMaxInput").addEventListener("input", () => syncLogWithSelectedExercise(false));
 
   el("calPrevMonthBtn")?.addEventListener("click", () => changeCalendarMonth(-1));
   el("calNextMonthBtn")?.addEventListener("click", () => changeCalendarMonth(1));
