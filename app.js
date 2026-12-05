@@ -430,35 +430,16 @@ async function addExercise() {
     return;
   }
 
-  const payload = {
+  const basePayload = {
     user_id: state.user.id,
     name,
     muscle_group,
     sub_focus: sub_focus || null,
     equipment: equipment || null,
-    default_sets,
-    default_rest_seconds,
-    rep_mode,
-    rep_min,
-    rep_max,
-    limb_mode,
-    is_unilateral,
     notes: notes || null
   };
 
-  let { error } = await supabaseClient.from("workout_exercises").insert(payload);
-  if (error) {
-    const fallbackRes = await supabaseClient.from("workout_exercises").insert({
-      user_id: state.user.id,
-      name,
-      muscle_group,
-      sub_focus: sub_focus || null,
-      equipment: equipment || null,
-      notes: notes || null
-    });
-    error = fallbackRes.error;
-  }
-
+  let { error } = await supabaseClient.from("workout_exercises").insert(basePayload);
   if (error) {
     el("exStatus").textContent = `Errore: ${error.message}`;
     return;
@@ -539,44 +520,65 @@ async function seedDefaultWorkoutPlan() {
   const uid = state.user.id;
   if (el("planStatus")) el("planStatus").textContent = "Inserimento scheda completa in corso...";
 
-  const exercisesToInsert = [
-    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", default_sets: 1, default_rest_seconds: 0, rep_mode: "single", rep_min: 10, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "10 minuti, pendenza consigliata 6% (modificabile)" },
-    { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Spinta / petto generale", equipment: "Bilanciere / Manubri", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 8, limb_mode: "bilateral", is_unilateral: false, notes: "Controllo eccentrica" },
-    { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto / clavicolare", equipment: "Manubri / Panca", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 8, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Alzate laterali", muscle_group: "Deltoidi", sub_focus: "Deltoide laterale", equipment: "Manubri / Cavi", default_sets: 4, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "arm", is_unilateral: true, notes: "" },
-    { name: "Alzate posteriori / reverse pec deck o face pull", muscle_group: "Deltoidi", sub_focus: "Deltoide posteriore", equipment: "Macchina / Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 12, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Circuito Addominali A", muscle_group: "Core", sub_focus: "Crunch cavi, leg raise, russian twist, plank", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+  const exercisesSpec = [
+    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", sets: 1, rep_mode: "single", rep_min: 10, rep_max: 10, rest: 0, limb: "Bilaterale", extraNote: "10 min, pendenza cons. 6% (regolabile)" },
+    { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Petto generale", equipment: "Bilanciere / Manubri", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 8, rest: 120, limb: "Bilaterale", extraNote: "Controllo eccentrica" },
+    { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto", equipment: "Manubri / Panca", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
+    { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
+    { name: "Alzate laterali", muscle_group: "Deltoidi", sub_focus: "Deltoide laterale", equipment: "Manubri / Cavi", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono braccio", extraNote: "" },
+    { name: "Alzate posteriori / reverse pec deck o face pull", muscle_group: "Deltoidi", sub_focus: "Deltoide posteriore", equipment: "Macchina / Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
+    { name: "Circuito Addominali A", muscle_group: "Core", sub_focus: "Crunch cavi, leg raise, russian twist, plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Lat machine o trazioni", muscle_group: "Dorso", sub_focus: "Ampiezza dorsale", equipment: "Lat / Sbarra", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Seal Row (presa larga)", muscle_group: "Dorso", sub_focus: "Presa larga poco oltre le spalle", equipment: "Panca Seal / Bilanciere", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "Presa larga, poco oltre le spalle" },
-    { name: "Rematore singolo manubrio o cavo basso", muscle_group: "Dorso", sub_focus: "Spessore unilaterale", equipment: "Manubrio / Cavo", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
-    { name: "Pulldown a braccia tese ai cavi", muscle_group: "Dorso", sub_focus: "Gran dorsale / isolamento", equipment: "Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 12, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Circuito Addominali B", muscle_group: "Core", sub_focus: "Crunch inverso, side plank, flessioni laterali, dead bug", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+    { name: "Lat machine o trazioni", muscle_group: "Dorso", sub_focus: "Ampiezza dorsale", equipment: "Lat / Sbarra", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
+    { name: "Seal Row (presa larga)", muscle_group: "Dorso", sub_focus: "Presa larga poco oltre le spalle", equipment: "Panca Seal / Bilanciere", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "Presa larga, poco oltre le spalle" },
+    { name: "Rematore singolo manubrio o cavo basso", muscle_group: "Dorso", sub_focus: "Spessore unilaterale", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Mono braccio", extraNote: "" },
+    { name: "Pulldown a braccia tese ai cavi", muscle_group: "Dorso", sub_focus: "Gran dorsale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 12, rep_max: 15, rest: 60, limb: "Bilaterale", extraNote: "" },
+    { name: "Circuito Addominali B", muscle_group: "Core", sub_focus: "Crunch inverso, side plank, flessioni laterali, dead bug", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Curl bilanciere EZ o panca inclinata", muscle_group: "Bicipiti", sub_focus: "Capo lungo", equipment: "Bilanciere EZ / Manubri", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Curl concentrato o ai cavi bassi", muscle_group: "Bicipiti", sub_focus: "Capo corto / picco", equipment: "Manubrio / Cavo", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
-    { name: "Hammer curl", muscle_group: "Bicipiti", sub_focus: "Brachiale / avambraccio", equipment: "Manubri / Corda", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
-    { name: "French press / estensioni dietro la testa", muscle_group: "Tricipiti", sub_focus: "Capo lungo", equipment: "Bilanciere / Manubrio / Cavo", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Pushdown barra o corda ai cavi", muscle_group: "Tricipiti", sub_focus: "Capo laterale", equipment: "Cavi", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Pushdown presa inversa o mono braccio cavo", muscle_group: "Tricipiti", sub_focus: "Capo mediale", equipment: "Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "arm", is_unilateral: true, notes: "" },
-    { name: "Circuito Addominali C", muscle_group: "Core", sub_focus: "Crunch macchina, sit-up, pallof press, ab wheel", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+    { name: "Curl bilanciere EZ o panca inclinata", muscle_group: "Bicipiti", sub_focus: "Capo lungo", equipment: "Bilanciere EZ / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
+    { name: "Curl concentrato o ai cavi bassi", muscle_group: "Bicipiti", sub_focus: "Capo corto / picco", equipment: "Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb: "Mono braccio", extraNote: "" },
+    { name: "Hammer curl", muscle_group: "Bicipiti", sub_focus: "Brachiale", equipment: "Manubri / Corda", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 60, limb: "Mono braccio", extraNote: "" },
+    { name: "French press / estensioni dietro la testa", muscle_group: "Tricipiti", sub_focus: "Capo lungo", equipment: "Bilanciere / Manubrio / Cavo", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 90, limb: "Bilaterale", extraNote: "" },
+    { name: "Pushdown barra o corda ai cavi", muscle_group: "Tricipiti", sub_focus: "Capo laterale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Bilaterale", extraNote: "" },
+    { name: "Pushdown presa inversa o mono braccio cavo", muscle_group: "Tricipiti", sub_focus: "Capo mediale", equipment: "Cavi", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono braccio", extraNote: "" },
+    { name: "Circuito Addominali C", muscle_group: "Core", sub_focus: "Crunch macchina, sit-up, pallof press, ab wheel", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" },
 
-    { name: "Pressa gambe", muscle_group: "Gambe", sub_focus: "Spinta / quadricipiti-glutei", equipment: "Pressa", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "RDL (Romanian deadlift)", muscle_group: "Gambe", sub_focus: "Femorali / catena posteriore", equipment: "Bilanciere / Manubri", default_sets: 3, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
-    { name: "Leg extension", muscle_group: "Gambe", sub_focus: "Isolamento quadricipiti", equipment: "Macchina Leg Extension", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 12, limb_mode: "leg", is_unilateral: true, notes: "" },
-    { name: "Leg curl sdraiato o seduto", muscle_group: "Gambe", sub_focus: "Isolamento femorali", equipment: "Macchina Leg Curl", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "leg", is_unilateral: true, notes: "" },
-    { name: "Polpacci (Calf raise)", muscle_group: "Gambe", sub_focus: "Gastrocnemio / soleo", equipment: "Macchina / Pressa", default_sets: 4, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "leg", is_unilateral: true, notes: "" },
-    { name: "Circuito Addominali D", muscle_group: "Core", sub_focus: "Cable crunch, flutter kicks, bicycle crunch, RKC plank", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" }
+    { name: "Pressa gambe", muscle_group: "Gambe", sub_focus: "Quadricipiti / glutei", equipment: "Pressa", sets: 4, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
+    { name: "RDL (Romanian deadlift)", muscle_group: "Gambe", sub_focus: "Femorali / catena posteriore", equipment: "Bilanciere / Manubri", sets: 3, rep_mode: "range", rep_min: 6, rep_max: 10, rest: 120, limb: "Bilaterale", extraNote: "" },
+    { name: "Leg extension", muscle_group: "Gambe", sub_focus: "Isolamento quadricipiti", equipment: "Macchina Leg Extension", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 12, rest: 75, limb: "Mono gamba", extraNote: "" },
+    { name: "Leg curl sdraiato o seduto", muscle_group: "Gambe", sub_focus: "Isolamento femorali", equipment: "Macchina Leg Curl", sets: 3, rep_mode: "range", rep_min: 8, rep_max: 12, rest: 75, limb: "Mono gamba", extraNote: "" },
+    { name: "Polpacci (Calf raise)", muscle_group: "Gambe", sub_focus: "Gastrocnemio / soleo", equipment: "Macchina / Pressa", sets: 4, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 60, limb: "Mono gamba", extraNote: "" },
+    { name: "Circuito Addominali D", muscle_group: "Core", sub_focus: "Cable crunch, flutter kicks, bicycle crunch, RKC plank", equipment: "Circuito 3 giri", sets: 3, rep_mode: "range", rep_min: 10, rep_max: 15, rest: 75, limb: "Bilaterale", extraNote: "3 giri senza pausa tra gli esercizi, rec 60-75s tra i giri" }
   ];
 
   const existingByName = new Map(state.exercises.map((e) => [e.name.toLowerCase(), e]));
-  const missingEx = exercisesToInsert.filter((e) => !existingByName.has(e.name.toLowerCase()));
+  const missingEx = exercisesSpec.filter((e) => !existingByName.has(e.name.toLowerCase()));
 
   if (missingEx.length > 0) {
+    const rowsToInsert = missingEx.map((e) => {
+      const repDesc = e.rep_mode === "single" ? `${e.rep_min} reps` : `Range ${e.rep_min}-${e.rep_max} reps`;
+      const summary = [
+        `${e.sets} serie`,
+        repDesc,
+        `rec ${e.rest}s`,
+        e.limb,
+        e.extraNote
+      ].filter(Boolean).join(" · ");
+
+      return {
+        user_id: uid,
+        name: e.name,
+        muscle_group: e.muscle_group,
+        sub_focus: e.sub_focus || null,
+        equipment: e.equipment || null,
+        notes: summary || null
+      };
+    });
+
     const { error: exErr } = await supabaseClient
       .from("workout_exercises")
-      .insert(missingEx.map((e) => ({ ...e, user_id: uid })));
+      .insert(rowsToInsert);
+
     if (exErr) {
       if (el("planStatus")) el("planStatus").textContent = `Errore esercizi: ${exErr.message}`;
       return;
@@ -641,6 +643,7 @@ async function seedDefaultWorkoutPlan() {
 
   await loadAllData();
   const allExByName = new Map(state.exercises.map((e) => [e.name.toLowerCase(), e]));
+  const specByName = new Map(exercisesSpec.map((e) => [e.name.toLowerCase(), e]));
 
   for (const d of daysSpec) {
     let dayRow = state.days.find((row) => row.title.toLowerCase() === d.title.toLowerCase());
@@ -662,25 +665,28 @@ async function seedDefaultWorkoutPlan() {
       const rowsToInsert = d.items
         .map((exName, idx) => {
           const ex = allExByName.get(exName.toLowerCase());
+          const sp = specByName.get(exName.toLowerCase());
           if (!ex) return null;
-          const target_reps = ex.rep_mode === "single" ? `${ex.rep_min}` : `${ex.rep_min}-${ex.rep_max}`;
+          const target_reps = sp?.rep_mode === "single" ? `${sp.rep_min}` : `${sp?.rep_min || 6}-${sp?.rep_max || 10}`;
           return {
             user_id: uid,
             day_id: dayRow.id,
             exercise_id: ex.id,
-            target_sets: ex.default_sets || 3,
+            target_sets: sp?.sets || 3,
             target_reps,
-            rep_mode: ex.rep_mode || "range",
-            rep_min: ex.rep_min,
-            rep_max: ex.rep_max,
-            rest_seconds: ex.default_rest_seconds || 90,
+            rest_seconds: sp?.rest ?? 90,
             sort_order: idx
           };
         })
         .filter(Boolean);
 
       if (rowsToInsert.length > 0) {
-        const { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(rowsToInsert);
+        let { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(rowsToInsert);
+        if (itemErr) {
+          const fallbackRows = rowsToInsert.map(({ rest_seconds, ...rest }) => rest);
+          const fallbackRes = await supabaseClient.from("workout_plan_items").insert(fallbackRows);
+          itemErr = fallbackRes.error;
+        }
         if (itemErr) {
           if (el("planStatus")) el("planStatus").textContent = `Errore voci scheda: ${itemErr.message}`;
           return;
@@ -724,7 +730,7 @@ function renderSelectedDayPlan() {
           <div>
             <span class="badge">${escapeHtml(item.target_sets)} serie</span>
             ${repLabel ? `<span class="badge badge-red">${escapeHtml(repLabel)}</span>` : ""}
-            <span class="badge">rec ${escapeHtml(item.rest_seconds)}s</span>
+            ${item.rest_seconds != null ? `<span class="badge">rec ${escapeHtml(item.rest_seconds)}s</span>` : ""}
             ${limbLabel ? `<span class="badge">${escapeHtml(limbLabel)}</span>` : ""}
           </div>
           ${ex?.notes ? `<div class="muted" style="margin-top: 4px;">${escapeHtml(ex.notes)}</div>` : ""}
@@ -758,9 +764,6 @@ async function addPlanItem() {
     exercise_id,
     target_sets,
     target_reps,
-    rep_mode,
-    rep_min,
-    rep_max,
     rest_seconds,
     sort_order: currentItems.length
   };
@@ -773,7 +776,6 @@ async function addPlanItem() {
       exercise_id,
       target_sets,
       target_reps,
-      rest_seconds,
       sort_order: currentItems.length
     });
     error = fallbackRes.error;
@@ -866,11 +868,6 @@ async function saveLog() {
   const set_number = parseInt(el("logSetInput").value, 10) || 1;
   const weight_kg = parseFloat(el("logWeightInput").value);
   const reps = parseInt(el("logRepsInput").value, 10);
-  const rep_mode = el("logRepModeSelect")?.value || "range";
-  const rep_min = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMinInput").value, 10) || null);
-  const rep_max = rep_mode === "single" ? reps : (parseInt(el("logRepRangeMaxInput").value, 10) || null);
-  const limb_mode = el("logUnilateralSelect")?.value || "bilateral";
-  const is_unilateral = limb_mode !== "bilateral";
   const notes = el("logNotesInput").value.trim();
 
   if (!exercise_id) {
@@ -882,35 +879,17 @@ async function saveLog() {
     return;
   }
 
-  const fullPayload = {
+  const payload = {
     user_id: state.user.id,
     exercise_id,
     log_date,
     set_number,
     weight_kg,
     reps,
-    rep_mode,
-    rep_min,
-    rep_max,
-    limb_mode,
-    is_unilateral,
     notes: notes || null
   };
 
-  let { error } = await supabaseClient.from("workout_logs").insert(fullPayload);
-  if (error) {
-    const fallbackRes = await supabaseClient.from("workout_logs").insert({
-      user_id: state.user.id,
-      exercise_id,
-      log_date,
-      set_number,
-      weight_kg,
-      reps,
-      notes: notes || null
-    });
-    error = fallbackRes.error;
-  }
-
+  const { error } = await supabaseClient.from("workout_logs").insert(payload);
   if (error) {
     el("logStatus").textContent = `Errore salvataggio: ${error.message}`;
     return;
