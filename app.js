@@ -202,7 +202,7 @@ async function handleAuthSession(session) {
     el("authWrapper").classList.remove("hidden");
     el("appSection").classList.add("hidden");
     el("logoutBtn").classList.add("hidden");
-    el("userEmailLabel").textContent = "Gestione allenamenti, scheda e carichi";
+    el("userEmailLabel").textContent = "Gestione allenamenti";
     return;
   }
 
@@ -376,7 +376,7 @@ function renderExerciseSelects() {
 
 function renderExercisesList() {
   if (state.exercises.length === 0) {
-    el("exercisesList").innerHTML = '<div class="muted">Nessun esercizio a catalogo. Aggiungine uno qui sopra.</div>';
+    el("exercisesList").innerHTML = '<div class="muted">Nessun esercizio a catalogo. Aggiungine uno qui sopra o carica la scheda predefinita.</div>';
     return;
   }
 
@@ -534,6 +534,165 @@ async function addDay() {
   await loadAllData();
 }
 
+async function seedDefaultWorkoutPlan() {
+  if (!state.user) return;
+  const uid = state.user.id;
+  if (el("planStatus")) el("planStatus").textContent = "Inserimento scheda completa in corso...";
+
+  const exercisesToInsert = [
+    { name: "Tapis roulant", muscle_group: "Core", sub_focus: "Riscaldamento · pendenza cons. 6%", equipment: "Tapis roulant", default_sets: 1, default_rest_seconds: 0, rep_mode: "single", rep_min: 10, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "10 minuti, pendenza consigliata 6% (modificabile)" },
+    { name: "Panca piana o manubri", muscle_group: "Petto", sub_focus: "Spinta / petto generale", equipment: "Bilanciere / Manubri", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 8, limb_mode: "bilateral", is_unilateral: false, notes: "Controllo eccentrica" },
+    { name: "Spinte su panca inclinata 30°", muscle_group: "Petto", sub_focus: "Petto alto / clavicolare", equipment: "Manubri / Panca", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 8, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Croci ai cavi o pectoral machine", muscle_group: "Petto", sub_focus: "Adduzione / allungamento", equipment: "Cavi / Macchina", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Alzate laterali", muscle_group: "Deltoidi", sub_focus: "Deltoide laterale", equipment: "Manubri / Cavi", default_sets: 4, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "arm", is_unilateral: true, notes: "" },
+    { name: "Alzate posteriori / reverse pec deck o face pull", muscle_group: "Deltoidi", sub_focus: "Deltoide posteriore", equipment: "Macchina / Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 12, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Circuito Addominali A", muscle_group: "Core", sub_focus: "Crunch cavi, leg raise, russian twist, plank", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+
+    { name: "Lat machine o trazioni", muscle_group: "Dorso", sub_focus: "Ampiezza dorsale", equipment: "Lat / Sbarra", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Seal Row (presa larga)", muscle_group: "Dorso", sub_focus: "Presa larga poco oltre le spalle", equipment: "Panca Seal / Bilanciere", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "Presa larga, poco oltre le spalle" },
+    { name: "Rematore singolo manubrio o cavo basso", muscle_group: "Dorso", sub_focus: "Spessore unilaterale", equipment: "Manubrio / Cavo", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
+    { name: "Pulldown a braccia tese ai cavi", muscle_group: "Dorso", sub_focus: "Gran dorsale / isolamento", equipment: "Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 12, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Circuito Addominali B", muscle_group: "Core", sub_focus: "Crunch inverso, side plank, flessioni laterali, dead bug", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+
+    { name: "Curl bilanciere EZ o panca inclinata", muscle_group: "Bicipiti", sub_focus: "Capo lungo", equipment: "Bilanciere EZ / Manubri", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Curl concentrato o ai cavi bassi", muscle_group: "Bicipiti", sub_focus: "Capo corto / picco", equipment: "Manubrio / Cavo", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
+    { name: "Hammer curl", muscle_group: "Bicipiti", sub_focus: "Brachiale / avambraccio", equipment: "Manubri / Corda", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "arm", is_unilateral: true, notes: "" },
+    { name: "French press / estensioni dietro la testa", muscle_group: "Tricipiti", sub_focus: "Capo lungo", equipment: "Bilanciere / Manubrio / Cavo", default_sets: 3, default_rest_seconds: 90, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Pushdown barra o corda ai cavi", muscle_group: "Tricipiti", sub_focus: "Capo laterale", equipment: "Cavi", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Pushdown presa inversa o mono braccio cavo", muscle_group: "Tricipiti", sub_focus: "Capo mediale", equipment: "Cavi", default_sets: 3, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "arm", is_unilateral: true, notes: "" },
+    { name: "Circuito Addominali C", muscle_group: "Core", sub_focus: "Crunch macchina, sit-up, pallof press, ab wheel", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" },
+
+    { name: "Pressa gambe", muscle_group: "Gambe", sub_focus: "Spinta / quadricipiti-glutei", equipment: "Pressa", default_sets: 4, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "RDL (Romanian deadlift)", muscle_group: "Gambe", sub_focus: "Femorali / catena posteriore", equipment: "Bilanciere / Manubri", default_sets: 3, default_rest_seconds: 120, rep_mode: "range", rep_min: 6, rep_max: 10, limb_mode: "bilateral", is_unilateral: false, notes: "" },
+    { name: "Leg extension", muscle_group: "Gambe", sub_focus: "Isolamento quadricipiti", equipment: "Macchina Leg Extension", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 12, limb_mode: "leg", is_unilateral: true, notes: "" },
+    { name: "Leg curl sdraiato o seduto", muscle_group: "Gambe", sub_focus: "Isolamento femorali", equipment: "Macchina Leg Curl", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 8, rep_max: 12, limb_mode: "leg", is_unilateral: true, notes: "" },
+    { name: "Polpacci (Calf raise)", muscle_group: "Gambe", sub_focus: "Gastrocnemio / soleo", equipment: "Macchina / Pressa", default_sets: 4, default_rest_seconds: 60, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "leg", is_unilateral: true, notes: "" },
+    { name: "Circuito Addominali D", muscle_group: "Core", sub_focus: "Cable crunch, flutter kicks, bicycle crunch, RKC plank", equipment: "Circuito 3 giri", default_sets: 3, default_rest_seconds: 75, rep_mode: "range", rep_min: 10, rep_max: 15, limb_mode: "bilateral", is_unilateral: false, notes: "3 giri senza pausa tra gli esercizi, 60-75s tra i giri" }
+  ];
+
+  const existingByName = new Map(state.exercises.map((e) => [e.name.toLowerCase(), e]));
+  const missingEx = exercisesToInsert.filter((e) => !existingByName.has(e.name.toLowerCase()));
+
+  if (missingEx.length > 0) {
+    const { error: exErr } = await supabaseClient
+      .from("workout_exercises")
+      .insert(missingEx.map((e) => ({ ...e, user_id: uid })));
+    if (exErr) {
+      if (el("planStatus")) el("planStatus").textContent = `Errore esercizi: ${exErr.message}`;
+      return;
+    }
+  }
+
+  const daysSpec = [
+    {
+      title: "Giorno 1 - Petto & Deltoidi",
+      focus: "Tapis roulant 10m @ 6% + 3 petto + deltoidi + Circuito Core A",
+      items: [
+        "Tapis roulant",
+        "Panca piana o manubri",
+        "Spinte su panca inclinata 30°",
+        "Croci ai cavi o pectoral machine",
+        "Alzate laterali",
+        "Alzate posteriori / reverse pec deck o face pull",
+        "Circuito Addominali A"
+      ]
+    },
+    {
+      title: "Giorno 2 - Dorso & Spalle Posteriori",
+      focus: "Tapis roulant 10m @ 6% + Seal row presa larga + Circuito Core B",
+      items: [
+        "Tapis roulant",
+        "Lat machine o trazioni",
+        "Seal Row (presa larga)",
+        "Rematore singolo manubrio o cavo basso",
+        "Pulldown a braccia tese ai cavi",
+        "Alzate posteriori / reverse pec deck o face pull",
+        "Circuito Addominali B"
+      ]
+    },
+    {
+      title: "Giorno 3 - Braccia (3 Bicipiti + 3 Tricipiti)",
+      focus: "Tapis roulant 10m @ 6% + 3 bicipiti + 3 tricipiti + Circuito Core C",
+      items: [
+        "Tapis roulant",
+        "Curl bilanciere EZ o panca inclinata",
+        "Curl concentrato o ai cavi bassi",
+        "Hammer curl",
+        "French press / estensioni dietro la testa",
+        "Pushdown barra o corda ai cavi",
+        "Pushdown presa inversa o mono braccio cavo",
+        "Circuito Addominali C"
+      ]
+    },
+    {
+      title: "Giorno 4 - Gambe",
+      focus: "Tapis roulant 10m @ 6% + Pressa, RDL, Leg ext, Leg curl, Polpacci + Circuito Core D",
+      items: [
+        "Tapis roulant",
+        "Pressa gambe",
+        "RDL (Romanian deadlift)",
+        "Leg extension",
+        "Leg curl sdraiato o seduto",
+        "Polpacci (Calf raise)",
+        "Circuito Addominali D"
+      ]
+    }
+  ];
+
+  await loadAllData();
+  const allExByName = new Map(state.exercises.map((e) => [e.name.toLowerCase(), e]));
+
+  for (const d of daysSpec) {
+    let dayRow = state.days.find((row) => row.title.toLowerCase() === d.title.toLowerCase());
+    if (!dayRow) {
+      const { data: createdDay, error: dayErr } = await supabaseClient
+        .from("workout_days")
+        .insert({ user_id: uid, title: d.title, focus: d.focus })
+        .select()
+        .single();
+      if (dayErr) {
+        if (el("planStatus")) el("planStatus").textContent = `Errore giorno: ${dayErr.message}`;
+        return;
+      }
+      dayRow = createdDay;
+    }
+
+    const existingItems = state.planItems.filter((i) => i.day_id === dayRow.id);
+    if (existingItems.length === 0) {
+      const rowsToInsert = d.items
+        .map((exName, idx) => {
+          const ex = allExByName.get(exName.toLowerCase());
+          if (!ex) return null;
+          const target_reps = ex.rep_mode === "single" ? `${ex.rep_min}` : `${ex.rep_min}-${ex.rep_max}`;
+          return {
+            user_id: uid,
+            day_id: dayRow.id,
+            exercise_id: ex.id,
+            target_sets: ex.default_sets || 3,
+            target_reps,
+            rep_mode: ex.rep_mode || "range",
+            rep_min: ex.rep_min,
+            rep_max: ex.rep_max,
+            rest_seconds: ex.default_rest_seconds || 90,
+            sort_order: idx
+          };
+        })
+        .filter(Boolean);
+
+      if (rowsToInsert.length > 0) {
+        const { error: itemErr } = await supabaseClient.from("workout_plan_items").insert(rowsToInsert);
+        if (itemErr) {
+          if (el("planStatus")) el("planStatus").textContent = `Errore voci scheda: ${itemErr.message}`;
+          return;
+        }
+      }
+    }
+  }
+
+  await loadAllData();
+  if (el("planStatus")) el("planStatus").textContent = "Scheda 4 giorni + circuiti addominali caricata!";
+}
+
 function renderSelectedDayPlan() {
   const day = state.days.find((d) => d.id === state.selectedDayId);
   if (!day) {
@@ -568,6 +727,7 @@ function renderSelectedDayPlan() {
             <span class="badge">rec ${escapeHtml(item.rest_seconds)}s</span>
             ${limbLabel ? `<span class="badge">${escapeHtml(limbLabel)}</span>` : ""}
           </div>
+          ${ex?.notes ? `<div class="muted" style="margin-top: 4px;">${escapeHtml(ex.notes)}</div>` : ""}
         </div>
         <button class="btn btn-danger" onclick="deletePlanItem('${escapeHtml(item.id)}')">Rimuovi</button>
       </div>
@@ -831,6 +991,7 @@ function bindEvents() {
 
   el("quickGoLogBtn").addEventListener("click", () => setActiveTab("log"));
   el("addDayBtn").addEventListener("click", addDay);
+  el("seedPlanBtn").addEventListener("click", seedDefaultWorkoutPlan);
   el("addPlanItemBtn").addEventListener("click", addPlanItem);
   el("addExerciseBtn").addEventListener("click", addExercise);
 
