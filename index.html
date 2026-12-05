@@ -202,6 +202,16 @@
       background: var(--accent-hover);
       border-color: var(--accent-hover);
     }
+    .btn-secondary {
+      background: var(--secondary-soft);
+      border-color: rgba(20, 184, 166, 0.45);
+      color: #99f6e4;
+      font-weight: 700;
+    }
+    .btn-secondary:hover {
+      background: rgba(20, 184, 166, 0.25);
+      border-color: var(--secondary);
+    }
     .btn-danger {
       background: rgba(248, 113, 113, 0.12);
       border-color: rgba(248, 113, 113, 0.35);
@@ -413,6 +423,12 @@
       padding: 12px;
       margin-bottom: 12px;
     }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
   </style>
 </head>
 <body>
@@ -505,14 +521,17 @@
           <div class="grid-2">
             <div>
               <label for="dayTitleInput">Nome sessione</label>
-              <input id="dayTitleInput" type="text" placeholder="Es. Giorno A - Spinta / Petto-Deltoidi" />
+              <input id="dayTitleInput" type="text" placeholder="Es. Giorno 1 - Petto & Deltoidi" />
             </div>
             <div>
               <label for="dayFocusInput">Focus / Nota</label>
-              <input id="dayFocusInput" type="text" placeholder="Es. Definizione, controllo eccentrica" />
+              <input id="dayFocusInput" type="text" placeholder="Es. Tapis roulant 10m @ 6% + Circuito Core" />
             </div>
           </div>
-          <button id="addDayBtn" class="btn btn-primary">Aggiungi sessione</button>
+          <div class="btn-row">
+            <button id="addDayBtn" class="btn btn-primary">Aggiungi sessione</button>
+            <button id="seedPlanBtn" type="button" class="btn btn-secondary">Carica scheda 4 giorni + addominali</button>
+          </div>
           <div id="planStatus" class="status-msg"></div>
         </div>
 
@@ -594,12 +613,12 @@
               <input id="logTargetSetsInput" type="number" min="1" max="20" value="3" />
             </div>
             <div>
-              <label for="logWeightInput">Carico (kg)</label>
-              <input id="logWeightInput" type="number" step="0.5" min="0" placeholder="Es. 60" />
+              <label for="logWeightInput">Carico (kg) / Pendenza (%)</label>
+              <input id="logWeightInput" type="number" step="0.5" min="0" placeholder="Es. 60 o pendenza 6" />
             </div>
             <div>
-              <label for="logRepsInput">Ripetizioni eseguite</label>
-              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 6" />
+              <label for="logRepsInput">Ripetizioni / Minuti</label>
+              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 6 o 10 min" />
             </div>
             <div>
               <label for="logRepModeSelect">Tipo ripetizione</label>
