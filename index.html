@@ -27,6 +27,7 @@
       --accent-soft: rgba(239, 68, 68, 0.16);
       --secondary: #14b8a6;
       --secondary-soft: rgba(20, 184, 166, 0.22);
+      --warmup: #f59e0b;
       --danger: #f87171;
     }
 
@@ -430,7 +431,78 @@
       align-items: center;
     }
 
-    /* Mini Calendario Allenamenti */
+    /* Tabella Serie Esercizio (Stile Scheda SERIE | KG | INTERVALLO DI RIPETIZIONI) */
+    .sets-sheet-box {
+      background: #14161a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .sets-sheet-head {
+      display: grid;
+      grid-template-columns: 76px 1fr 1.35fr;
+      align-items: center;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sets-sheet-head span:nth-child(2),
+    .sets-sheet-head span:nth-child(3) {
+      text-align: center;
+    }
+    .sets-sheet-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 1.35fr;
+      align-items: center;
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .sets-sheet-row:last-child {
+      border-bottom: none;
+    }
+    .sets-sheet-row:nth-child(even) {
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .sets-sheet-row:hover {
+      background: rgba(20, 184, 166, 0.08);
+    }
+    .sets-sheet-row.active-row {
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .sets-sheet-row.logged-row .sheet-kg {
+      color: var(--secondary);
+      font-weight: 700;
+    }
+    .sheet-serie {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+    .sheet-serie.warmup {
+      color: var(--warmup);
+    }
+    .sheet-kg {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .sheet-reps {
+      text-align: center;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Mini Calendario Mensile */
     .mini-cal-card {
       background: var(--card-2);
       border: 1px solid var(--border);
@@ -712,7 +784,7 @@
             </div>
           </div>
 
-          <!-- Sessione in corso (se avviata da Scheda / Giorni) -->
+          <!-- Sessione in corso -->
           <div id="activeSessionBanner" class="comparison-box hidden">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
               <div>
@@ -724,12 +796,6 @@
             <div id="activeSessionQueue" class="session-queue"></div>
           </div>
 
-          <div class="comparison-box">
-            <h3>Confronto serie precedenti</h3>
-            <div id="lastExerciseHint" class="muted">Seleziona un esercizio per confrontare carichi e ripetizioni.</div>
-            <div id="previousSetsList" style="margin-top: 8px;"></div>
-          </div>
-
           <div class="grid-2">
             <div>
               <label for="logDateInput">Data</label>
@@ -739,9 +805,28 @@
               <label for="logExerciseSelect">Esercizio</label>
               <select id="logExerciseSelect"></select>
             </div>
+          </div>
+
+          <!-- Scheda Serie Esercizio: SERIE | KG | INTERVALLO DI RIPETIZIONI -->
+          <div class="sets-sheet-box">
+            <div class="sets-sheet-head">
+              <span>SERIE</span>
+              <span>KG</span>
+              <span>INTERVALLO DI RIPETIZIONI</span>
+            </div>
+            <div id="exerciseSetsSheetBody"></div>
+          </div>
+
+          <div class="comparison-box">
+            <h3>Confronto serie precedenti</h3>
+            <div id="lastExerciseHint" class="muted">Seleziona un esercizio per confrontare carichi e ripetizioni.</div>
+            <div id="previousSetsList" style="margin-top: 8px;"></div>
+          </div>
+
+          <div class="grid-2">
             <div>
-              <label for="logSetInput">Numero serie attuale</label>
-              <input id="logSetInput" type="number" min="1" max="30" value="1" />
+              <label for="logSetInput">Numero serie attuale (0 = W riscaldamento)</label>
+              <input id="logSetInput" type="number" min="0" max="30" value="1" />
             </div>
             <div>
               <label for="logTargetSetsInput">Quantità serie previste</label>
@@ -749,11 +834,11 @@
             </div>
             <div>
               <label for="logWeightInput">Carico (kg) / Pendenza (%)</label>
-              <input id="logWeightInput" type="number" step="0.5" min="0" placeholder="Es. 60 o pendenza 6" />
+              <input id="logWeightInput" type="number" step="0.5" min="0" placeholder="Es. 60 o -" />
             </div>
             <div>
               <label for="logRepsInput">Ripetizioni / Minuti</label>
-              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 6 o 10 min" />
+              <input id="logRepsInput" type="number" min="1" max="100" placeholder="Es. 8 o 10 min" />
             </div>
             <div>
               <label for="logRepModeSelect">Tipo ripetizione</label>
@@ -764,11 +849,11 @@
             </div>
             <div id="logRangeMinBox">
               <label for="logRepRangeMinInput">Range rep Min</label>
-              <input id="logRepRangeMinInput" type="number" min="1" max="100" value="4" placeholder="Min" />
+              <input id="logRepRangeMinInput" type="number" min="1" max="100" value="8" placeholder="Min" />
             </div>
             <div id="logRangeMaxBox">
               <label for="logRepRangeMaxInput">Range rep Max</label>
-              <input id="logRepRangeMaxInput" type="number" min="1" max="100" value="8" placeholder="Max" />
+              <input id="logRepRangeMaxInput" type="number" min="1" max="100" value="10" placeholder="Max" />
             </div>
             <div>
               <label for="logUnilateralSelect">Modalità arto</label>
@@ -865,11 +950,11 @@
             </div>
             <div id="exRangeMinBox">
               <label for="exRepMinInput">Range ripetizioni — Min</label>
-              <input id="exRepMinInput" type="number" min="1" max="100" value="4" />
+              <input id="exRepMinInput" type="number" min="1" max="100" value="8" />
             </div>
             <div id="exRangeMaxBox">
               <label for="exRepMaxInput">Range ripetizioni — Max</label>
-              <input id="exRepMaxInput" type="number" min="1" max="100" value="8" />
+              <input id="exRepMaxInput" type="number" min="1" max="100" value="10" />
             </div>
             <div>
               <label for="exUnilateralSelect">Mono-arto</label>
