@@ -117,7 +117,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 16px;
       padding: 12px 4px;
       border-bottom: 1px solid var(--border);
@@ -126,28 +126,46 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex: 1 1 auto;
       min-width: 0;
     }
 
+    .brand > div {
+      min-width: 0;
+      flex: 1;
+    }
+
     .brand h1 {
-      font-size: 1.55rem;
+      font-size: clamp(1.15rem, 4.4vw, 1.55rem);
       font-weight: 700;
-      line-height: 1.05;
+      line-height: 1.08;
       color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .brand p {
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--muted);
       margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .header-actions .btn {
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      white-space: nowrap;
     }
 
     .btn {
