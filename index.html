@@ -694,6 +694,38 @@
 
       <!-- TAB 2: SCHEDE (Sessioni a caselle con crea, modifica, elimina, avvia) -->
       <section id="tab-plan" class="tab-panel hidden">
+        <!-- Pannello Dettaglio & Modifica Completa Sessione (Titolo, Focus, Esercizi) -->
+        <div id="sessionDetailCard" class="card hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px;">
+            <h2 id="sessionDetailTitle" style="margin-bottom: 0;">Modifica sessione</h2>
+            <button id="closeSessionDetailBtn" type="button" class="btn" style="padding: 5px 10px; font-size: 0.78rem;">Chiudi</button>
+          </div>
+
+          <div id="sessionEditFieldsBox" class="hidden" style="margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+            <div class="grid-2">
+              <div>
+                <label for="inlineEditTitleInput">Titolo sessione</label>
+                <input id="inlineEditTitleInput" type="text" />
+              </div>
+              <div>
+                <label for="inlineEditFocusInput">Focus / Descrizione</label>
+                <input id="inlineEditFocusInput" type="text" />
+              </div>
+            </div>
+            <button id="saveInlineSessionMetaBtn" type="button" class="btn btn-primary">Salva titolo e focus</button>
+          </div>
+
+          <div style="margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+            <label for="addExToSessionSelect">Aggiungi esercizio a questa sessione</label>
+            <div class="btn-row">
+              <select id="addExToSessionSelect" style="flex: 1; min-width: 190px; margin-bottom: 0;"></select>
+              <button id="confirmAddExToSessionBtn" type="button" class="btn btn-secondary">Aggiungi</button>
+            </div>
+          </div>
+
+          <div id="planItemsList"></div>
+        </div>
+
         <div class="card">
           <h2 id="sessionFormHeading">Nuova sessione di allenamento</h2>
           <input id="editingSessionIdInput" type="hidden" value="" />
@@ -718,14 +750,6 @@
         <div class="card">
           <h2>Le tue schede</h2>
           <div id="sessionsTilesGrid" class="sessions-grid"></div>
-        </div>
-
-        <div id="sessionDetailCard" class="card hidden">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-            <h2 id="sessionDetailTitle" style="margin-bottom: 0;">Esercizi della sessione</h2>
-            <button id="closeSessionDetailBtn" type="button" class="btn" style="padding: 5px 10px; font-size: 0.78rem;">Chiudi</button>
-          </div>
-          <div id="planItemsList"></div>
         </div>
       </section>
 
