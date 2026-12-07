@@ -20,6 +20,7 @@ const state = {
   planItems: [],
   logs: [],
   inspectedDayId: null,
+  sessionEditorMode: "view",
   activeSessionDayId: null,
   activeTab: "dashboard",
   calYear: new Date().getFullYear(),
@@ -274,13 +275,18 @@ function renderSessionsGrid() {
 function editSessionForm(dayId) {
   const day = state.days.find((d) => d.id === dayId);
   if (!day) return;
+  state.inspectedDayId = day.id;
+  state.sessionEditorMode = "edit";
+
   el("editingSessionIdInput").value = day.id;
   el("dayTitleInput").value = day.title || "";
   el("dayFocusInput").value = day.focus || "";
   el("sessionFormHeading").textContent = "Modifica sessione";
   el("saveDayBtn").textContent = "Aggiorna sessione";
   el("cancelEditDayBtn").classList.remove("hidden");
-  el("dayTitleInput").focus();
+
+  renderSessionDetail();
+  el("sessionDetailCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function resetSessionForm() {
@@ -290,6 +296,8 @@ function resetSessionForm() {
   el("sessionFormHeading").textContent = "Nuova sessione di allenamento";
   el("saveDayBtn").textContent = "Crea sessione";
   el("cancelEditDayBtn").classList.add("hidden");
+  state.sessionEditorMode = "view";
+  renderSessionDetail();
 }
 
 async function saveSessionDay() {
@@ -331,24 +339,33 @@ async function saveSessionDay() {
   await loadAllData();
 }
 
-async function deleteSession(dayId) {
-  await supabaseClient.from("workout_plan_items").delete().eq("day_id", dayId).eq("user_id", state.user.id);
-  const { error } = await supabaseClient.from("workout_days").delete().eq("id", dayId).eq("user_id", state.user.id);
-  if (error) {
-    el("planStatus").textContent = `Errore eliminazione: ${error.message}`;
+async function saveInlineSessionMeta() {
+  if (!state.inspectedDayId) return;
+  const title = el("inlineEditTitleInput")?.value.trim() || "";
+  const focus = el("inlineEditFocusInput")?.value.trim() || "";
+  if (!title) {
+    el("planStatus").textContent = "Inserisci un titolo valido.";
     return;
   }
-  if (state.inspectedDayId === dayId) state.inspectedDayId = null;
-  if (state.activeSessionDayId === dayId) {
-    state.activeSessionDayId = null;
-    el("activeSessionTabBtn").classList.add("hidden");
+  const { error } = await supabaseClient
+    .from("workout_days")
+    .update({ title, focus })
+    .eq("id", state.inspectedDayId)
+    .eq("user_id", state.user.id);
+
+  if (error) {
+    el("planStatus").textContent = `Errore salvataggio: ${error.message}`;
+    return;
   }
+  el("planStatus").textContent = "Titolo e focus salvati.";
   await loadAllData();
 }
 
 function openSessionDetail(dayId) {
   state.inspectedDayId = dayId;
+  state.sessionEditorMode = "edit";
   renderSessionDetail();
+  el("sessionDetailCard")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderSessionDetail() {
@@ -361,11 +378,25 @@ function renderSessionDetail() {
   }
 
   card.classList.remove("hidden");
-  el("sessionDetailTitle").textContent = `Esercizi — ${day.title}`;
-  const items = state.planItems.filter((i) => (i.day_id || i.workout_day_id) === day.id);
+  el("sessionDetailTitle").textContent = `Modifica sessione — ${day.title}`;
 
+  const editBox = el("sessionEditFieldsBox");
+  if (editBox) {
+    editBox.classList.toggle("hidden", state.sessionEditorMode !== "edit");
+    if (el("inlineEditTitleInput")) el("inlineEditTitleInput").value = day.title || "";
+    if (el("inlineEditFocusInput")) el("inlineEditFocusInput").value = day.focus || "";
+  }
+
+  const addSelect = el("addExToSessionSelect");
+  if (addSelect) {
+    addSelect.innerHTML =
+      '<option value="">Seleziona esercizio dal catalogo...</option>' +
+      state.exercises.map((e) => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.name)} (${escapeHtml(e.muscle_group || "")})</option>`).join("");
+  }
+
+  const items = state.planItems.filter((i) => (i.day_id || i.workout_day_id) === day.id);
   if (items.length === 0) {
-    el("planItemsList").innerHTML = '<div class="muted">Nessun esercizio in questa sessione. Puoi aggiungerli dalla scheda Esercizi.</div>';
+    el("planItemsList").innerHTML = '<div class="muted">Nessun esercizio in questa sessione. Aggiungine uno dal menu qui sopra.</div>';
     return;
   }
 
@@ -374,23 +405,122 @@ function renderSessionDetail() {
     if (!ex) return "";
     const repLabel = formatRepLabel(item.rep_mode || ex.rep_mode, item.rep_min ?? ex.rep_min, item.rep_max ?? ex.rep_max, item.target_reps);
     return `
-      <div class="list-item">
-        <div>
+      <div class="list-item" style="flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 210px;">
           <strong>${escapeHtml(ex.name)}</strong>
-          <div>
-            <span class="badge">${escapeHtml(item.target_sets)} serie</span>
-            <span class="badge badge-sec">${escapeHtml(repLabel)} reps</span>
-            ${ex.equipment ? `<span class="badge">${escapeHtml(ex.equipment)}</span>` : ""}
+          <div style="margin-top: 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <label style="margin: 0; font-size: 0.72rem;">Serie:
+              <input id="item-sets-${escapeHtml(item.id)}" type="number" min="1" max="20" value="${escapeHtml(item.target_sets ?? 3)}" style="width: 62px; margin-bottom: 0; padding: 5px 7px;" />
+            </label>
+            <label style="margin: 0; font-size: 0.72rem;">Reps:
+              <input id="item-reps-${escapeHtml(item.id)}" type="text" value="${escapeHtml(repLabel)}" style="width: 74px; margin-bottom: 0; padding: 5px 7px;" />
+            </label>
+            <label style="margin: 0; font-size: 0.72rem;">Rec (s):
+              <input id="item-rest-${escapeHtml(item.id)}" type="number" min="0" max="600" value="${escapeHtml(item.rest_seconds ?? 90)}" style="width: 72px; margin-bottom: 0; padding: 5px 7px;" />
+            </label>
           </div>
         </div>
-        <button type="button" class="btn btn-danger" onclick="removePlanItem('${escapeHtml(item.id)}')">Rimuovi</button>
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" onclick="updatePlanItemRow('${escapeHtml(item.id)}')">Salva</button>
+          <button type="button" class="btn btn-danger" onclick="removePlanItem('${escapeHtml(item.id)}')">Rimuovi</button>
+        </div>
       </div>
     `;
   }).join("");
 }
 
+async function addExerciseToInspectedSession() {
+  if (!state.inspectedDayId) return;
+  const exId = el("addExToSessionSelect")?.value;
+  if (!exId) {
+    el("planStatus").textContent = "Seleziona un esercizio da aggiungere.";
+    return;
+  }
+  const ex = getExerciseById(exId);
+  if (!ex) return;
+
+  const existingCount = state.planItems.filter((i) => (i.day_id || i.workout_day_id) === state.inspectedDayId).length;
+  const sets = ex.default_sets || 3;
+  const repMode = ex.rep_mode || "range";
+  const minR = ex.rep_min ?? 8;
+  const maxR = ex.rep_max ?? 10;
+  const targetReps = repMode === "single" ? `${minR}` : `${minR}-${maxR}`;
+
+  const { error } = await supabaseClient.from("workout_plan_items").insert({
+    user_id: state.user.id,
+    day_id: state.inspectedDayId,
+    workout_day_id: state.inspectedDayId,
+    exercise_id: ex.id,
+    target_sets: sets,
+    target_reps: targetReps,
+    rep_mode: repMode,
+    rep_min: minR,
+    rep_max: maxR,
+    rest_seconds: ex.default_rest_seconds ?? 90,
+    sort_order: existingCount
+  });
+
+  if (error) {
+    el("planStatus").textContent = `Errore aggiunta esercizio: ${error.message}`;
+    return;
+  }
+  el("planStatus").textContent = `"${ex.name}" aggiunto alla sessione.`;
+  await loadAllData();
+}
+
+async function updatePlanItemRow(itemId) {
+  const target_sets = parseInt(document.getElementById(`item-sets-${itemId}`)?.value, 10) || 3;
+  const rawReps = String(document.getElementById(`item-reps-${itemId}`)?.value || "8-10").trim();
+  const rest_seconds = parseInt(document.getElementById(`item-rest-${itemId}`)?.value, 10) || 90;
+
+  let rep_mode = "single";
+  let rep_min = parseInt(rawReps, 10) || 10;
+  let rep_max = rep_min;
+  if (rawReps.includes("-")) {
+    const parts = rawReps.split("-");
+    rep_mode = "range";
+    rep_min = parseInt(parts[0], 10) || 8;
+    rep_max = parseInt(parts[1], 10) || rep_min;
+  }
+
+  const { error } = await supabaseClient
+    .from("workout_plan_items")
+    .update({
+      target_sets,
+      target_reps: rawReps,
+      rep_mode,
+      rep_min,
+      rep_max,
+      rest_seconds
+    })
+    .eq("id", itemId)
+    .eq("user_id", state.user.id);
+
+  if (error) {
+    el("planStatus").textContent = `Errore salvataggio esercizio: ${error.message}`;
+    return;
+  }
+  el("planStatus").textContent = "Esercizio nella sessione aggiornato.";
+  await loadAllData();
+}
+
 async function removePlanItem(itemId) {
   await supabaseClient.from("workout_plan_items").delete().eq("id", itemId).eq("user_id", state.user.id);
+  await loadAllData();
+}
+
+async function deleteSession(dayId) {
+  await supabaseClient.from("workout_plan_items").delete().eq("day_id", dayId).eq("user_id", state.user.id);
+  const { error } = await supabaseClient.from("workout_days").delete().eq("id", dayId).eq("user_id", state.user.id);
+  if (error) {
+    el("planStatus").textContent = `Errore eliminazione: ${error.message}`;
+    return;
+  }
+  if (state.inspectedDayId === dayId) state.inspectedDayId = null;
+  if (state.activeSessionDayId === dayId) {
+    state.activeSessionDayId = null;
+    el("activeSessionTabBtn").classList.add("hidden");
+  }
   await loadAllData();
 }
 
@@ -1143,9 +1273,12 @@ function bindEvents() {
 
   el("saveDayBtn")?.addEventListener("click", saveSessionDay);
   el("cancelEditDayBtn")?.addEventListener("click", resetSessionForm);
+  el("saveInlineSessionMetaBtn")?.addEventListener("click", saveInlineSessionMeta);
+  el("confirmAddExToSessionBtn")?.addEventListener("click", addExerciseToInspectedSession);
   el("seedPlanBtn")?.addEventListener("click", seedDefaultWorkoutPlan);
   el("closeSessionDetailBtn")?.addEventListener("click", () => {
     state.inspectedDayId = null;
+    state.sessionEditorMode = "view";
     renderSessionDetail();
   });
 
