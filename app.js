@@ -697,7 +697,6 @@ function renderActiveSessionPage() {
           </td>
           <td>
             <input type="number" step="0.5" min="0" inputmode="decimal" class="cell-input"
-              style="width: 72px;"
               value="${escapeHtml(row.kg)}"
               placeholder="kg"
               onchange="updateRowKg('${escapeHtml(ex.id)}', ${rIdx}, this.value)" />
