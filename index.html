@@ -6,29 +6,124 @@
   <title>MyWorkoutPlanner</title>
   <link id="favicon-link" rel="icon" type="image/jpeg" href="./IMG_2986.jpeg" />
   <link id="apple-icon-link" rel="apple-touch-icon" href="./IMG_2986.jpeg" />
-  <meta name="theme-color" content="#111214" />
+  <meta name="theme-color" content="#121216" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MyWorkoutPlanner" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #111214;
-      --card: #1a1c20;
-      --card-2: #22252b;
-      --border: #313640;
-      --text: #ffffff;
+      --bg: #121216;
+      --card: #1c1c24;
+      --card-2: #24242f;
+      --border: #2f303d;
+      --text: #f9fafb;
       --muted: #9ca3af;
-      --accent: #ef4444;
-      --accent-hover: #f87171;
-      --accent-soft: rgba(239, 68, 68, 0.16);
-      --secondary: #14b8a6;
-      --secondary-soft: rgba(20, 184, 166, 0.22);
-      --warmup: #f59e0b;
+      --primary: #8b5cf6;
+      --primary-hover: #a78bfa;
+      --primary-soft: rgba(139, 92, 246, 0.16);
+      --secondary: #10b981;
+      --secondary-soft: rgba(16, 185, 129, 0.18);
       --danger: #f87171;
+      --shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    /* PALETTE SCURE */
+    body[data-theme="dark-graphite"] {
+      --bg: #121216;
+      --card: #1c1c24;
+      --card-2: #24242f;
+      --border: #2f303d;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --primary: #8b5cf6;
+      --primary-hover: #a78bfa;
+      --primary-soft: rgba(139, 92, 246, 0.16);
+      --secondary: #10b981;
+      --secondary-soft: rgba(16, 185, 129, 0.18);
+      --danger: #f87171;
+    }
+
+    body[data-theme="dark-anthracite"] {
+      --bg: #0e1116;
+      --card: #161b22;
+      --card-2: #1f2630;
+      --border: #2b323d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #06b6d4;
+      --primary-hover: #22d3ee;
+      --primary-soft: rgba(6, 182, 212, 0.16);
+      --secondary: #f43f5e;
+      --secondary-soft: rgba(244, 63, 94, 0.18);
+      --danger: #fb7185;
+    }
+
+    body[data-theme="dark-carbon"] {
+      --bg: #101110;
+      --card: #191b19;
+      --card-2: #222522;
+      --border: #2f342f;
+      --text: #fafaf9;
+      --muted: #a8a29e;
+      --primary: #eab308;
+      --primary-hover: #facc15;
+      --primary-soft: rgba(234, 179, 8, 0.16);
+      --secondary: #14b8a6;
+      --secondary-soft: rgba(20, 184, 166, 0.18);
+      --danger: #f87171;
+    }
+
+    /* PALETTE CHIARE */
+    body[data-theme="light-ice"] {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --border: #d8dee9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.11);
+      --secondary: #059669;
+      --secondary-soft: rgba(5, 150, 105, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    body[data-theme="light-ivory"] {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --card-2: #faf8f4;
+      --border: #ded9ce;
+      --text: #1c1917;
+      --muted: #78716c;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-soft: rgba(15, 118, 110, 0.11);
+      --secondary: #d97706;
+      --secondary-soft: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 8px 22px rgba(28, 25, 23, 0.06);
+    }
+
+    body[data-theme="light-pearl"] {
+      --bg: #f5f4f8;
+      --card: #ffffff;
+      --card-2: #faf9fc;
+      --border: #dcd8e6;
+      --text: #18181b;
+      --muted: #71717a;
+      --primary: #6d28d9;
+      --primary-hover: #5b21b6;
+      --primary-soft: rgba(109, 40, 217, 0.11);
+      --secondary: #e11d48;
+      --secondary-soft: rgba(225, 29, 72, 0.12);
+      --danger: #dc2626;
+      --shadow: 0 8px 22px rgba(24, 24, 27, 0.06);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -37,7 +132,8 @@
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
-      padding-bottom: 52px;
+      padding-bottom: 56px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
 
     .font-editorial {
@@ -45,13 +141,13 @@
     }
 
     .container {
-      max-width: 860px;
+      max-width: 880px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 14px;
     }
 
     .auth-wrapper {
-      min-height: calc(100vh - 32px);
+      min-height: calc(100vh - 28px);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -64,7 +160,7 @@
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 24px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: var(--shadow);
     }
 
     .auth-brand {
@@ -73,27 +169,26 @@
     }
 
     .logo-frame {
-      width: 72px;
-      height: 72px;
+      width: 70px;
+      height: 70px;
       border-radius: 16px;
       background: #ffffff;
-      border: 2px solid var(--accent);
+      border: 2px solid var(--primary);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
       margin: 0 auto 10px;
-      box-shadow: 0 0 24px rgba(20, 184, 166, 0.22);
     }
 
     .logo-frame.sm {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      max-width: 44px;
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      max-width: 42px;
       border-radius: 12px;
       margin: 0;
-      flex: 0 0 44px;
+      flex: 0 0 42px;
     }
 
     .logo-frame img {
@@ -114,11 +209,10 @@
     header {
       position: sticky;
       top: 0;
-      z-index: 20;
-      background: rgba(17, 18, 20, 0.96);
-      backdrop-filter: blur(10px);
+      z-index: 30;
+      background: var(--bg);
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
@@ -131,43 +225,42 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      flex: 1 1 auto;
       min-width: 0;
-    }
-
-    .brand > div {
-      min-width: 0;
-      flex: 1;
     }
 
     .brand h1 {
-      font-size: clamp(1.05rem, 3.8vw, 1.5rem);
+      font-size: clamp(1.15rem, 3.8vw, 1.55rem);
       font-weight: 700;
       line-height: 1.08;
       color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .brand p {
       font-size: 0.74rem;
       color: var(--muted);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .header-actions {
       display: flex;
       align-items: center;
       gap: 6px;
-      flex: 0 0 auto;
+      flex-wrap: wrap;
+    }
+
+    .theme-select {
+      width: auto;
+      margin-bottom: 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
 
     .header-actions .btn {
-      padding: 7px 10px;
+      padding: 7px 12px;
       border-radius: 999px;
       font-size: 0.78rem;
       font-weight: 700;
@@ -180,42 +273,41 @@
       border: 1px solid var(--border);
       padding: 8px 13px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       transition: all 0.15s ease;
     }
     .btn:hover {
-      border-color: var(--secondary);
-      background: #282c34;
+      border-color: var(--primary);
     }
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--primary);
+      border-color: var(--primary);
       color: #ffffff;
       font-weight: 700;
     }
+    body[data-theme="dark-carbon"] .btn-primary {
+      color: #111111;
+    }
     .btn-primary:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
     }
     .btn-secondary {
       background: var(--secondary-soft);
-      border-color: rgba(20, 184, 166, 0.45);
-      color: #99f6e4;
-      font-weight: 700;
-    }
-    .btn-secondary:hover {
-      background: rgba(20, 184, 166, 0.3);
       border-color: var(--secondary);
+      color: var(--text);
+      font-weight: 700;
     }
     .btn-danger {
       background: rgba(248, 113, 113, 0.12);
-      border-color: rgba(248, 113, 113, 0.35);
+      border-color: rgba(248, 113, 113, 0.4);
       color: var(--danger);
     }
 
@@ -232,7 +324,7 @@
       border: 1px solid var(--border);
       padding: 8px 14px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
@@ -240,21 +332,24 @@
     }
     .tab-btn:hover {
       color: var(--text);
-      border-color: var(--secondary);
+      border-color: var(--primary);
     }
     .tab-btn.active {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: var(--primary);
+      border-color: var(--primary);
       color: #ffffff;
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.3);
+    }
+    body[data-theme="dark-carbon"] .tab-btn.active {
+      color: #111111;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 16px;
       margin-bottom: 14px;
+      box-shadow: var(--shadow);
     }
     .card h2 {
       font-size: 1.35rem;
@@ -263,7 +358,7 @@
       color: var(--text);
     }
     .card h3 {
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 700;
       margin-bottom: 8px;
       color: var(--secondary);
@@ -277,152 +372,62 @@
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
       gap: 10px;
-    }
-
-    .stat-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-    .stat-label { font-size: 0.78rem; color: var(--muted); }
-    .stat-value {
-      font-size: 1.45rem;
-      font-weight: 700;
-      margin-top: 2px;
-      color: var(--secondary);
     }
 
     label {
       display: block;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
       margin-bottom: 4px;
     }
     input, select, textarea {
       width: 100%;
-      background: var(--bg);
+      background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 9px 11px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       margin-bottom: 10px;
       font-family: 'Plus Jakarta Sans', sans-serif;
     }
-    input[type="checkbox"] {
-      width: auto;
-      margin-bottom: 0;
-      accent-color: var(--accent);
-    }
     input:focus, select:focus, textarea:focus {
       outline: none;
-      border-color: var(--secondary);
-      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.2);
+      border-color: var(--primary);
     }
-    textarea { min-height: 64px; resize: vertical; }
+    textarea { min-height: 62px; resize: vertical; }
 
-    .checkbox-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 9px 12px;
-      margin-bottom: 10px;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    .list-item {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 10px;
-    }
     .badge {
       display: inline-block;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 600;
       padding: 2px 8px;
       border-radius: 999px;
       background: var(--secondary-soft);
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      color: #99f6e4;
-      margin-right: 6px;
-      margin-top: 5px;
+      border: 1px solid var(--secondary);
+      color: var(--text);
+      margin-right: 5px;
+      margin-top: 4px;
     }
-    .badge-red {
-      background: var(--accent-soft);
-      border-color: rgba(239, 68, 68, 0.45);
-      color: #fca5a5;
+    .badge-primary {
+      background: var(--primary-soft);
+      border-color: var(--primary);
     }
-    .muted { color: var(--muted); font-size: 0.85rem; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
     .hidden { display: none !important; }
     .status-msg {
       font-size: 0.85rem;
       margin-top: 8px;
       color: var(--secondary);
+      font-weight: 600;
     }
     .error-msg {
       font-size: 0.85rem;
       margin-top: 8px;
       color: var(--danger);
-    }
-    .day-pills {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-    .pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .pill.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-      font-weight: 700;
-    }
-
-    .timer-box {
-      background: var(--card-2);
-      border: 1px solid var(--secondary);
-      border-radius: 14px;
-      padding: 14px;
-      margin-top: 14px;
-    }
-    .timer-display {
-      font-size: 2.1rem;
-      font-weight: 700;
-      color: var(--secondary);
-      letter-spacing: 0.04em;
-      margin: 4px 0 8px;
-    }
-    .comparison-box {
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 12px;
     }
     .btn-row {
       display: flex;
@@ -431,125 +436,338 @@
       align-items: center;
     }
 
-    /* Card esercizio nella sessione completa */
-    .session-ex-card {
+    /* SCHEDE A CASELLE (NO ELENCO) */
+    .sessions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .session-tile {
       background: var(--card-2);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
-      margin-bottom: 14px;
-    }
-    .session-ex-card.is-complete {
-      border-color: rgba(20, 184, 166, 0.55);
-    }
-    .session-ex-header {
       display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 8px;
+      gap: 12px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .prev-weight-banner {
-      background: rgba(20, 184, 166, 0.12);
-      border: 1px solid rgba(20, 184, 166, 0.35);
-      color: #99f6e4;
-      border-radius: 8px;
+    .session-tile:hover {
+      border-color: var(--primary);
+    }
+    .session-tile.selected {
+      border: 2px solid var(--primary);
+    }
+    .session-tile-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .session-tile-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .session-tile-actions .btn {
       padding: 6px 10px;
-      font-size: 0.8rem;
-      margin-bottom: 10px;
+      font-size: 0.78rem;
+      flex: 1;
     }
 
-    /* Tabella Compatta Serie */
-    .compact-table-wrap {
-      overflow-x: auto;
-      background: #14161a;
+    /* Griglia esercizi anche per scheda ed esercizi */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .item-tile {
+      background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* TABELLA SERIE STILE FOTO */
+    .workout-ex-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .workout-ex-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
     }
-    .compact-table {
+    .workout-ex-name {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .progress-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .progress-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--card-2);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--secondary);
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .progress-text {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .photo-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--card-2);
+    }
+    .photo-table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 470px;
+      min-width: 560px;
     }
-    .compact-table th {
-      text-align: center;
-      padding: 8px 6px;
+    .photo-table th {
       font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--muted);
-      border-bottom: 1px solid var(--border);
-    }
-    .compact-table th:first-child {
-      text-align: left;
-      padding-left: 10px;
-      width: 58px;
-    }
-    .compact-table td {
-      padding: 6px;
+      padding: 10px 8px;
       text-align: center;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+    .photo-table th:last-child {
+      border-right: none;
+    }
+    .photo-table td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
       vertical-align: middle;
     }
-    .compact-table tr:last-child td {
+    .photo-table tr:last-child td {
       border-bottom: none;
     }
-    .compact-table td:first-child {
-      text-align: left;
-      padding-left: 10px;
+    .photo-table td:last-child {
+      border-right: none;
+    }
+
+    /* Casella SERIE cliccabile (W senza giallo!) */
+    .serie-box-btn {
+      width: 42px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.96rem;
       font-weight: 800;
-      font-size: 0.94rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
     }
-    .serie-w {
-      color: var(--warmup);
+    .serie-box-btn:hover {
+      border-color: var(--primary);
     }
-    .prev-cell {
-      font-size: 0.78rem;
-      color: var(--muted);
-      white-space: nowrap;
+    .serie-box-btn.type-F {
+      color: var(--danger);
+      border-color: var(--danger);
     }
-    .mini-input {
-      width: 72px;
+    .serie-box-btn.type-D {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    /* Stepper - / + come foto */
+    .stepper-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .step-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .step-btn.minus {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .step-btn.plus {
+      background: var(--secondary-soft);
+      color: var(--secondary);
+      border-color: var(--secondary);
+    }
+    .cell-num-input {
+      width: 56px;
       margin-bottom: 0;
-      padding: 6px 7px;
-      font-size: 0.85rem;
+      padding: 5px 4px;
       text-align: center;
+      font-size: 0.88rem;
+      font-weight: 700;
       border-radius: 8px;
+      background: var(--card);
     }
-    .mini-select {
-      width: 116px;
+    .cell-note-input {
+      width: 110px;
       margin-bottom: 0;
-      padding: 6px 6px;
+      padding: 5px 7px;
       font-size: 0.8rem;
       border-radius: 8px;
+      background: var(--card);
     }
-    .mini-save-btn {
-      padding: 6px 10px;
-      font-size: 0.78rem;
+    .prev-kg-pill {
+      display: inline-block;
+      min-width: 54px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--secondary);
+    }
+    .row-save-btn {
+      padding: 6px 9px;
+      font-size: 0.76rem;
       border-radius: 8px;
     }
 
-    /* Mini Calendario Mensile */
+    /* MODALE TIPO DI SET (Seconda foto + ?) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-sheet {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal-sheet-title {
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .set-type-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+    .set-type-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      flex: 1;
+    }
+    .set-type-code {
+      width: 26px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+    .help-q-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex: 0 0 26px;
+    }
+    .help-q-btn:hover {
+      border-color: var(--primary);
+      color: var(--text);
+    }
+    .set-type-help-box {
+      background: var(--primary-soft);
+      border: 1px solid var(--primary);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.82rem;
+      margin-top: 8px;
+    }
+
+    /* Calendario Dashboard */
     .mini-cal-card {
       background: var(--card-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 14px;
+      padding: 14px;
     }
     .mini-cal-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
     }
     .mini-cal-title {
-      font-size: 0.92rem;
+      font-size: 1rem;
       font-weight: 700;
-      color: var(--text);
       text-transform: capitalize;
     }
     .mini-cal-nav {
@@ -557,47 +775,43 @@
       gap: 6px;
     }
     .mini-cal-nav button {
-      background: var(--bg);
+      background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 4px 10px;
-      font-size: 0.82rem;
+      padding: 5px 11px;
+      font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
-    }
-    .mini-cal-nav button:hover {
-      border-color: var(--secondary);
     }
     .mini-cal-weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
+      gap: 5px;
       text-align: center;
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       font-weight: 700;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
     .mini-cal-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
+      gap: 5px;
     }
     .cal-cell {
       aspect-ratio: 1 / 1;
-      max-height: 36px;
-      border-radius: 8px;
+      max-height: 42px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      background: var(--bg);
+      background: var(--card);
       color: var(--text);
-      font-size: 0.78rem;
+      font-size: 0.82rem;
       font-weight: 600;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: all 0.12s ease;
     }
     .cal-cell.empty {
       background: transparent;
@@ -607,24 +821,22 @@
     .cal-cell.trained {
       background: var(--secondary);
       border-color: var(--secondary);
-      color: #042f2e;
+      color: #ffffff;
       font-weight: 800;
-      box-shadow: 0 0 8px rgba(20, 184, 166, 0.35);
     }
     .cal-cell.selected {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--primary);
       outline-offset: 1px;
     }
     .cal-cell.today:not(.trained) {
-      border-color: var(--accent);
-      color: #fca5a5;
+      border-color: var(--primary);
     }
     .mini-cal-legend {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-top: 8px;
-      font-size: 0.72rem;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 0.75rem;
       color: var(--muted);
     }
     .legend-dot {
@@ -632,22 +844,22 @@
       height: 10px;
       border-radius: 3px;
       display: inline-block;
-      margin-right: 4px;
+      margin-right: 5px;
     }
   </style>
 </head>
-<body>
+<body data-theme="dark-graphite">
   <div class="container">
     <!-- Sezione Login -->
     <div id="authWrapper" class="auth-wrapper">
       <section id="authSection" class="auth-card">
         <div class="auth-brand">
           <div class="logo-frame">
-            <img id="authLogoImg" src="./IMG_2986.jpeg" alt="Logo Toro MyWorkoutPlanner" />
+            <img id="authLogoImg" src="./IMG_2986.jpeg" alt="Logo MyWorkoutPlanner" />
           </div>
           <p class="eyebrow">MyWorkoutPlanner</p>
           <h1 class="font-editorial" style="font-size: 2rem; font-weight: 700; margin-top: 2px;">Accedi al tuo piano</h1>
-          <p class="muted">Usa lo stesso account di MyFoodPlanner per scheda, carichi e storico</p>
+          <p class="muted">Gestione schede, sessioni e carichi</p>
         </div>
 
         <label for="emailInput">Email</label>
@@ -655,8 +867,8 @@
         <label for="passwordInput">Password</label>
         <input id="passwordInput" type="password" placeholder="••••••••" autocomplete="current-password" />
         <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px;">
-          <button id="loginBtn" class="btn btn-primary" style="flex: 1; justify-content: center;">Accedi</button>
-          <button id="signupBtn" class="btn" style="flex: 1; justify-content: center;">Registrati</button>
+          <button id="loginBtn" class="btn btn-primary" style="flex: 1;">Accedi</button>
+          <button id="signupBtn" class="btn" style="flex: 1;">Registrati</button>
         </div>
         <div id="authMessage" class="error-msg" style="text-align: center;"></div>
       </section>
@@ -667,7 +879,7 @@
       <header>
         <div class="brand">
           <div class="logo-frame sm">
-            <img id="headerLogoImg" src="./IMG_2986.jpeg" alt="Logo Toro MyWorkoutPlanner" />
+            <img id="headerLogoImg" src="./IMG_2986.jpeg" alt="Logo MyWorkoutPlanner" />
           </div>
           <div>
             <h1 class="font-editorial">MyWorkoutPlanner</h1>
@@ -675,6 +887,18 @@
           </div>
         </div>
         <div class="header-actions">
+          <select id="themeSelect" class="theme-select" aria-label="Seleziona palette">
+            <optgroup label="Sfondo Scuro">
+              <option value="dark-graphite">Scuro 1: Grafite & Viola/Smeraldo</option>
+              <option value="dark-anthracite">Scuro 2: Antracite & Ciano/Corallo</option>
+              <option value="dark-carbon">Scuro 3: Carbone & Oro/Ottanio</option>
+            </optgroup>
+            <optgroup label="Sfondo Chiaro">
+              <option value="light-ice">Chiaro 1: Ghiaccio & Blu/Smeraldo</option>
+              <option value="light-ivory">Chiaro 2: Avorio & Foresta/Rame</option>
+              <option value="light-pearl">Chiaro 3: Perla & Indaco/Lampone</option>
+            </optgroup>
+          </select>
           <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-primary">Dieta</a>
           <button id="logoutBtn" class="btn hidden">Esci</button>
         </div>
@@ -682,42 +906,16 @@
 
       <nav class="tabs">
         <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-        <button class="tab-btn" data-tab="plan">Scheda / Giorni</button>
-        <button class="tab-btn" data-tab="log">Log Allenamento</button>
+        <button class="tab-btn" data-tab="plan">Schede</button>
         <button class="tab-btn" data-tab="exercises">Esercizi</button>
+        <button id="activeSessionTabBtn" class="tab-btn hidden" data-tab="session">Sessione in corso</button>
         <button class="tab-btn" data-tab="history">Storico</button>
       </nav>
 
-      <!-- TAB 1: DASHBOARD (Calendario qui) -->
+      <!-- TAB 1: DASHBOARD (Solo calendario di allenamento) -->
       <section id="tab-dashboard" class="tab-panel">
         <div class="card">
-          <h2 class="font-editorial">Azione rapida</h2>
-          <p class="muted" style="margin-bottom: 12px;">
-            Avvia la sessione completa per vedere tutti gli esercizi insieme o apri il log rapido.
-          </p>
-          <div class="btn-row">
-            <button id="dashboardStartSessionBtn" class="btn btn-primary">Avvia sessione completa</button>
-            <button id="quickGoLogBtn" class="btn btn-secondary">Vai a Log Allenamento</button>
-          </div>
-        </div>
-
-        <div class="grid-3" style="margin-bottom: 14px;">
-          <div class="stat-box">
-            <div class="stat-label">Serie registrate oggi</div>
-            <div id="statTodaySets" class="stat-value">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Giorni scheda attivi</div>
-            <div id="statDaysCount" class="stat-value">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Esercizi a catalogo</div>
-            <div id="statExercisesCount" class="stat-value">0</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <h2 class="font-editorial">Calendario allenamenti</h2>
+          <h2 class="font-editorial">Calendario di allenamento</h2>
           <div class="mini-cal-card">
             <div class="mini-cal-header">
               <span id="miniCalMonthLabel" class="mini-cal-title">Mese</span>
@@ -733,114 +931,56 @@
             <div id="miniCalGrid" class="mini-cal-grid"></div>
             <div class="mini-cal-legend">
               <span><span class="legend-dot" style="background: var(--secondary);"></span>Allenamento svolto</span>
-              <span><span class="legend-dot" style="border: 2px solid var(--accent);"></span>Giorno selezionato</span>
+              <span><span class="legend-dot" style="border: 2px solid var(--primary);"></span>Giorno selezionato</span>
             </div>
           </div>
-        </div>
-
-        <div class="card">
-          <h2 class="font-editorial">Ultime serie registrate</h2>
-          <div id="dashboardRecentLogs" class="muted">Nessuna serie registrata ancora.</div>
         </div>
       </section>
 
-      <!-- TAB 2: SCHEDA / GIORNI -->
+      <!-- TAB 2: SCHEDE (Sessioni a caselle, modifica ed eliminazione) -->
       <section id="tab-plan" class="tab-panel hidden">
         <div class="card">
-          <h2 class="font-editorial">Nuovo giorno / sessione</h2>
+          <h2 id="sessionFormHeading" class="font-editorial">Nuova sessione di allenamento</h2>
           <div class="grid-2">
             <div>
-              <label for="dayTitleInput">Nome sessione</label>
+              <label for="dayTitleInput">Titolo sessione</label>
               <input id="dayTitleInput" type="text" placeholder="Es. Giorno 1 - Petto & Deltoidi" />
             </div>
             <div>
-              <label for="dayFocusInput">Focus / Nota</label>
-              <input id="dayFocusInput" type="text" placeholder="Es. Tapis roulant + Circuito Core" />
+              <label for="dayFocusInput">Sottotitolo / Focus</label>
+              <input id="dayFocusInput" type="text" placeholder="Es. Spinta + Core" />
             </div>
           </div>
           <div class="btn-row">
-            <button id="addDayBtn" class="btn btn-primary">Aggiungi sessione</button>
-            <button id="seedPlanBtn" type="button" class="btn btn-secondary">Carica scheda 4 giorni + addominali</button>
+            <button id="saveDayBtn" type="button" class="btn btn-primary">Crea sessione</button>
+            <button id="cancelEditDayBtn" type="button" class="btn hidden">Annulla modifica</button>
+            <button id="seedPlanBtn" type="button" class="btn btn-secondary">Carica scheda 4 giorni</button>
           </div>
           <div id="planStatus" class="status-msg"></div>
         </div>
 
         <div class="card">
-          <h2 class="font-editorial">Seleziona sessione</h2>
-          <div id="dayPills" class="day-pills"></div>
+          <h2 class="font-editorial">Le tue sessioni di allenamento</h2>
+          <div id="sessionsTilesGrid" class="sessions-grid"></div>
+        </div>
 
-          <div id="selectedDayEditor" class="hidden">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
-              <h3 id="selectedDayTitle" style="margin-bottom: 0;">Sessione selezionata</h3>
-              <button id="startSessionBtn" type="button" class="btn btn-primary">Avvia sessione</button>
-            </div>
-
-            <div>
-              <h3>Esercizi nella sessione</h3>
-              <div id="planItemsList"></div>
-            </div>
+        <div id="selectedDayEditor" class="card hidden">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+            <h2 id="selectedDayTitle" class="font-editorial" style="margin-bottom: 0;">Esercizi della sessione</h2>
+            <button id="startSessionBtn" type="button" class="btn btn-primary">Avvia sessione</button>
           </div>
+          <div id="planItemsGrid" class="cards-grid"></div>
         </div>
       </section>
 
-      <!-- TAB 3: LOG ALLENAMENTO (Tutti gli esercizi della sessione + tabella compatta) -->
-      <section id="tab-log" class="tab-panel hidden">
-        <div class="card">
-          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-            <h2 class="font-editorial" style="margin-bottom: 0;">Sessione & Log Allenamento</h2>
-            <button id="endActiveSessionBtn" type="button" class="btn hidden" style="padding: 5px 10px; font-size: 0.78rem;">Mostra singolo esercizio</button>
-          </div>
-
-          <div class="grid-2">
-            <div>
-              <label for="logDateInput">Data sessione</label>
-              <input id="logDateInput" type="date" />
-            </div>
-            <div id="singleExerciseSelectorBox">
-              <label for="logExerciseSelect">Esercizio (modalità singola)</label>
-              <select id="logExerciseSelect"></select>
-            </div>
-          </div>
-
-          <!-- Elenco completo di tutti gli esercizi della sessione avviata -->
-          <div id="fullSessionExercisesContainer"></div>
-
-          <label class="checkbox-row" for="autoStartTimerCheck">
-            <input id="autoStartTimerCheck" type="checkbox" checked />
-            <span>Avvia automaticamente il timer di recupero dopo il salvataggio</span>
-          </label>
-          <div id="logStatus" class="status-msg"></div>
-
-          <!-- TIMER RECUPERO -->
-          <div class="timer-box">
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span class="eyebrow">Timer recupero</span>
-              <span id="timerSetsProgress" class="badge badge-red">Serie 0 / 3</span>
-            </div>
-            <div id="restTimerDisplay" class="timer-display">01:30</div>
-            <div class="grid-3">
-              <div>
-                <label for="restDurationInput">Durata recupero (sec)</label>
-                <input id="restDurationInput" type="number" min="10" max="600" value="90" />
-              </div>
-              <div style="display: flex; align-items: flex-end; gap: 6px; margin-bottom: 10px;">
-                <button id="startTimerBtn" type="button" class="btn btn-primary" style="flex: 1; justify-content: center;">Avvia</button>
-                <button id="pauseTimerBtn" type="button" class="btn" style="flex: 1; justify-content: center;">Pausa</button>
-                <button id="resetTimerBtn" type="button" class="btn" style="justify-content: center;">Reset</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: ESERCIZI -->
+      <!-- TAB 3: ESERCIZI -->
       <section id="tab-exercises" class="tab-panel hidden">
         <div class="card">
-          <h2 class="font-editorial">Nuovo esercizio a catalogo</h2>
+          <h2 class="font-editorial">Aggiungi esercizio</h2>
           <div class="grid-2">
             <div>
               <label for="exNameInput">Nome esercizio</label>
-              <input id="exNameInput" type="text" placeholder="Es. Curl manubri o Tapis roulant" />
+              <input id="exNameInput" type="text" placeholder="Es. Panca piana o Tapis roulant" />
             </div>
             <div>
               <label for="exGroupInput">Distretto muscolare</label>
@@ -852,46 +992,48 @@
                 <option value="Tricipiti">Tricipiti</option>
                 <option value="Gambe">Gambe</option>
                 <option value="Core">Core</option>
-                <option value="Altro">Altro</option>
+                <option value="Cardio">Cardio</option>
               </select>
             </div>
             <div>
-              <label for="exSubFocusInput">Sotto-zona / focus</label>
-              <input id="exSubFocusInput" type="text" placeholder="Es. Capo lungo, spessore, quadricipiti" />
+              <label for="exSubFocusInput">Focus</label>
+              <input id="exSubFocusInput" type="text" placeholder="Es. Capo lungo, petto alto, inclinazione" />
             </div>
             <div>
               <label for="exEquipInput">Attrezzatura</label>
-              <input id="exEquipInput" type="text" placeholder="Es. Manubri, cavo, tapis roulant" />
+              <select id="exEquipInput">
+                <option value="Cavi">Cavi</option>
+                <option value="Manubri">Manubri</option>
+                <option value="Bilanciere">Bilanciere</option>
+                <option value="Multipower">Multipower</option>
+                <option value="Macchinario">Macchinario</option>
+              </select>
             </div>
             <div>
-              <label for="exDefaultSetsInput">Quantità serie standard</label>
+              <label for="exDefaultSetsInput">Serie</label>
               <input id="exDefaultSetsInput" type="number" min="1" max="20" value="3" />
             </div>
             <div>
-              <label for="exDefaultRestInput">Recupero standard (sec)</label>
-              <input id="exDefaultRestInput" type="number" min="10" max="600" value="90" />
-            </div>
-            <div>
-              <label for="exRepModeSelect">Modalità ripetizioni</label>
+              <label for="exRepModeSelect">Ripetizioni</label>
               <select id="exRepModeSelect">
-                <option value="range">A range (Min - Max)</option>
-                <option value="single">Ripetizione normale</option>
+                <option value="range">A range</option>
+                <option value="single">Normali</option>
               </select>
             </div>
             <div id="exSingleRepsBox" class="hidden">
-              <label for="exSingleRepsInput">Ripetizioni standard</label>
-              <input id="exSingleRepsInput" type="number" min="1" max="100" value="8" />
+              <label for="exSingleRepsInput">Ripetizioni</label>
+              <input id="exSingleRepsInput" type="number" min="1" max="100" value="10" />
             </div>
             <div id="exRangeMinBox">
-              <label for="exRepMinInput">Range ripetizioni — Min</label>
+              <label for="exRepMinInput">Min.</label>
               <input id="exRepMinInput" type="number" min="1" max="100" value="8" />
             </div>
             <div id="exRangeMaxBox">
-              <label for="exRepMaxInput">Range ripetizioni — Max</label>
+              <label for="exRepMaxInput">Max.</label>
               <input id="exRepMaxInput" type="number" min="1" max="100" value="10" />
             </div>
             <div>
-              <label for="exUnilateralSelect">Modalità arto</label>
+              <label for="exUnilateralSelect">Modalità esecuzione</label>
               <select id="exUnilateralSelect">
                 <option value="bilateral">Normali (Bilaterale)</option>
                 <option value="arm">Mono arto (Braccio)</option>
@@ -899,40 +1041,118 @@
               </select>
             </div>
             <div>
-              <label for="exAssignDaySelect">Inserisci anche in una scheda</label>
+              <label for="exDefaultRestInput">Tempo recupero (sec)</label>
+              <input id="exDefaultRestInput" type="number" min="0" max="600" value="90" />
+            </div>
+            <div>
+              <label for="exAssignDaySelect">Aggiungi a scheda</label>
               <select id="exAssignDaySelect">
-                <option value="">Solo nel catalogo (nessuna scheda)</option>
+                <option value="">Nessuna scheda (solo catalogo)</option>
               </select>
             </div>
           </div>
 
-          <label for="exNotesInput">Note esecuzione</label>
-          <textarea id="exNotesInput" placeholder="Dettagli tecnici, angoli, setup..."></textarea>
-          <div class="btn-row">
-            <button id="addExerciseBtn" class="btn btn-primary">Salva esercizio</button>
-            <button id="addAndAssignExerciseBtn" type="button" class="btn btn-secondary">Salva e inserisci nella scheda</button>
-          </div>
+          <label for="exNotesInput">Note</label>
+          <textarea id="exNotesInput" placeholder="Note tecniche sull'esecuzione..."></textarea>
+
+          <button id="addExerciseBtn" type="button" class="btn btn-primary">Salva esercizio</button>
           <div id="exStatus" class="status-msg"></div>
         </div>
 
         <div class="card">
           <h2 class="font-editorial">Catalogo esercizi</h2>
-          <div id="exercisesList"></div>
+          <div id="exercisesGrid" class="cards-grid"></div>
         </div>
+      </section>
+
+      <!-- TAB 4: SESSIONE IN CORSO (Si apre quando schiacci Avvia sessione) -->
+      <section id="tab-session" class="tab-panel hidden">
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <p class="eyebrow">Sessione in corso</p>
+              <h2 id="activeSessionHeading" class="font-editorial" style="margin-bottom: 2px;">Allenamento</h2>
+              <p id="activeSessionSub" class="muted"></p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div>
+                <label for="sessionDateInput" style="margin-bottom: 2px;">Data</label>
+                <input id="sessionDateInput" type="date" style="margin-bottom: 0; padding: 6px 10px;" />
+              </div>
+              <button id="closeSessionBtn" type="button" class="btn btn-secondary" style="margin-top: 16px;">Termina sessione</button>
+            </div>
+          </div>
+          <div id="sessionStatus" class="status-msg"></div>
+        </div>
+
+        <div id="activeSessionExercisesList"></div>
       </section>
 
       <!-- TAB 5: STORICO -->
       <section id="tab-history" class="tab-panel hidden">
         <div class="card">
-          <h2 class="font-editorial">Storico serie registrate</h2>
+          <h2 class="font-editorial">Storico allenamenti</h2>
           <label for="historyFilterSelect">Filtra per esercizio</label>
           <select id="historyFilterSelect">
             <option value="">Tutti gli esercizi</option>
           </select>
-          <div id="historyList" style="margin-top: 10px;"></div>
+          <div id="historyGrid" class="cards-grid" style="margin-top: 10px;"></div>
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODALE SELEZIONA IL TIPO DI SET (Seconda foto + ?) -->
+  <div id="setTypeModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-sheet-title">Seleziona il tipo di set</div>
+
+      <div class="set-type-option">
+        <div class="set-type-left" onclick="applySetTypeChoice('W')">
+          <span class="set-type-code">W</span>
+          <span>Set di riscaldamento</span>
+        </div>
+        <button type="button" class="help-q-btn" onclick="showSetTypeHelp('W')">?</button>
+      </div>
+
+      <div class="set-type-option">
+        <div class="set-type-left" onclick="applySetTypeChoice('N')">
+          <span id="modalNormalNumberCode" class="set-type-code">1</span>
+          <span>Set normale</span>
+        </div>
+        <button type="button" class="help-q-btn" onclick="showSetTypeHelp('N')">?</button>
+      </div>
+
+      <div class="set-type-option">
+        <div class="set-type-left" onclick="applySetTypeChoice('F')">
+          <span class="set-type-code" style="color: var(--danger);">F</span>
+          <span>Set a cedimento</span>
+        </div>
+        <button type="button" class="help-q-btn" onclick="showSetTypeHelp('F')">?</button>
+      </div>
+
+      <div class="set-type-option">
+        <div class="set-type-left" onclick="applySetTypeChoice('D')">
+          <span class="set-type-code" style="color: var(--primary);">D</span>
+          <span>Drop Set</span>
+        </div>
+        <button type="button" class="help-q-btn" onclick="showSetTypeHelp('D')">?</button>
+      </div>
+
+      <div class="set-type-option">
+        <div class="set-type-left" onclick="applySetTypeChoice('X')">
+          <span class="set-type-code" style="color: var(--danger);">✕</span>
+          <span>Rimuovi set</span>
+        </div>
+        <button type="button" class="help-q-btn" onclick="showSetTypeHelp('X')">?</button>
+      </div>
+
+      <div id="setTypeHelpBox" class="set-type-help-box hidden"></div>
+
+      <div style="margin-top: 12px; text-align: center;">
+        <button type="button" class="btn" style="width: 100%;" onclick="closeSetTypeModal()">Chiudi</button>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
