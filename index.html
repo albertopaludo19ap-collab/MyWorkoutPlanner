@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="dark-violet">
+<html lang="it">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,9 +15,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* SCURO 1: Grafite & Viola / Smeraldo (stile screenshot) */
-    :root,
-    [data-theme="dark-violet"] {
+    /* SCURO 1: Grafite & Viola / Smeraldo */
+    :root {
       --bg: #121216;
       --card: #1c1c24;
       --card-2: #24242f;
@@ -35,63 +34,6 @@
       --shadow: 0 12px 30px rgba(0, 0, 0, 0.42);
     }
 
-    /* SCURO 2: Antracite & Blu Elettrico / Menta */
-    [data-theme="dark-blue"] {
-      --bg: #0e1116;
-      --card: #161b22;
-      --card-2: #1f2630;
-      --border: #2b323c;
-      --text: #f0f6fc;
-      --muted: #8b949e;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --primary-soft: rgba(59, 130, 246, 0.16);
-      --secondary: #2dd4bf;
-      --secondary-soft: rgba(45, 212, 191, 0.16);
-      --danger: #f87171;
-      --input-bg: #0d1117;
-      --header-bg: rgba(14, 17, 22, 0.94);
-      --shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-    }
-
-    /* CHIARO 1: Bianco Perla & Indaco / Smeraldo */
-    [data-theme="light-indigo"] {
-      --bg: #f5f6fa;
-      --card: #ffffff;
-      --card-2: #eef1f7;
-      --border: #dce1eb;
-      --text: #111827;
-      --muted: #6b7280;
-      --primary: #6366f1;
-      --primary-hover: #4f46e5;
-      --primary-soft: rgba(99, 102, 241, 0.12);
-      --secondary: #059669;
-      --secondary-soft: rgba(5, 150, 105, 0.12);
-      --danger: #dc2626;
-      --input-bg: #f9fafb;
-      --header-bg: rgba(245, 246, 250, 0.95);
-      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-    }
-
-    /* CHIARO 2: Sabbia Calda & Ottanio / Ardesia */
-    [data-theme="light-sand"] {
-      --bg: #f7f5f0;
-      --card: #ffffff;
-      --card-2: #f1eee7;
-      --border: #dedad0;
-      --text: #1c1917;
-      --muted: #78716c;
-      --primary: #0d9488;
-      --primary-hover: #0f766e;
-      --primary-soft: rgba(13, 148, 136, 0.12);
-      --secondary: #334155;
-      --secondary-soft: rgba(51, 65, 85, 0.12);
-      --danger: #dc2626;
-      --input-bg: #faf9f6;
-      --header-bg: rgba(247, 245, 240, 0.95);
-      --shadow: 0 8px 24px rgba(28, 25, 23, 0.06);
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -99,7 +41,6 @@
       color: var(--text);
       line-height: 1.45;
       padding-bottom: 48px;
-      transition: background 0.2s ease, color 0.2s ease;
     }
 
     .container {
@@ -193,19 +134,8 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
-    }
-
-    .theme-select {
-      width: auto;
-      margin-bottom: 0;
-      padding: 6px 8px;
-      font-size: 0.76rem;
-      border-radius: 999px;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
     }
 
     .btn {
@@ -249,9 +179,9 @@
       color: var(--danger);
     }
     .btn-pill {
-      padding: 7px 12px;
+      padding: 7px 13px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 700;
     }
 
@@ -443,7 +373,7 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 12px;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      transition: border-color 0.15s ease;
     }
     .session-tile:hover {
       border-color: var(--primary);
@@ -618,11 +548,11 @@
       white-space: nowrap;
     }
 
-    /* Modale Selettore Tipo di Set (seconda foto) */
+    /* Modale Seleziona Tipo di Set */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.72);
       z-index: 60;
       display: flex;
       align-items: center;
@@ -728,12 +658,6 @@
           <h1>MyWorkoutPlanner</h1>
         </div>
         <div class="header-actions">
-          <select id="themeSwitcher" class="theme-select" title="Cambia palette">
-            <option value="dark-violet">Scuro 1 (Grafite)</option>
-            <option value="dark-blue">Scuro 2 (Blu)</option>
-            <option value="light-indigo">Chiaro 1 (Perla)</option>
-            <option value="light-sand">Chiaro 2 (Sabbia)</option>
-          </select>
           <a id="foodAppLink" href="https://myfoodplanner.vercel.app" class="btn btn-primary btn-pill">Dieta</a>
           <button id="logoutBtn" class="btn btn-pill">Esci</button>
         </div>
@@ -796,7 +720,6 @@
           <div id="sessionsTilesGrid" class="sessions-grid"></div>
         </div>
 
-        <!-- Dettaglio esercizi della casella selezionata per modifica rapida -->
         <div id="sessionDetailCard" class="card hidden">
           <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
             <h2 id="sessionDetailTitle" style="margin-bottom: 0;">Esercizi della sessione</h2>
@@ -934,7 +857,7 @@
     </main>
   </div>
 
-  <!-- MODALE SELEZIONA IL TIPO DI SET (Seconda foto + spiegazione ?) -->
+  <!-- MODALE SELEZIONA IL TIPO DI SET -->
   <div id="setTypeModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
