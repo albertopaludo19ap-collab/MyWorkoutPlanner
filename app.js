@@ -93,19 +93,6 @@ function updateRepInputsVisibility() {
   el("exRangeMaxBox")?.classList.toggle("hidden", isSingle);
 }
 
-function applyTheme(themeName) {
-  document.documentElement.setAttribute("data-theme", themeName);
-  localStorage.setItem("mwp_theme", themeName);
-  if (el("themeSwitcher")) {
-    el("themeSwitcher").value = themeName;
-  }
-}
-
-function initTheme() {
-  const saved = localStorage.getItem("mwp_theme") || "dark-violet";
-  applyTheme(saved);
-}
-
 function syncLogoAssets() {
   if (el("authLogoImg")) el("authLogoImg").src = LOGO_TORO_URL;
   if (el("headerLogoImg")) el("headerLogoImg").src = LOGO_TORO_URL;
@@ -1127,10 +1114,8 @@ async function deleteLog(id) {
 }
 
 function bindEvents() {
-  initTheme();
   syncLogoAssets();
 
-  el("themeSwitcher")?.addEventListener("change", (e) => applyTheme(e.target.value));
   el("loginBtn")?.addEventListener("click", signIn);
   el("signupBtn")?.addEventListener("click", signUp);
   el("logoutBtn")?.addEventListener("click", signOut);
