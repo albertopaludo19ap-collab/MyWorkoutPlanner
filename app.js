@@ -696,14 +696,11 @@ function renderActiveSessionPage() {
             </button>
           </td>
           <td>
-            <div class="stepper-cell">
-              <button type="button" class="step-btn minus" onclick="stepRowKg('${escapeHtml(ex.id)}', ${rIdx}, -2.5)">-</button>
-              <input type="number" step="0.5" min="0" class="cell-input"
-                value="${escapeHtml(row.kg)}"
-                placeholder="-"
-                onchange="updateRowKg('${escapeHtml(ex.id)}', ${rIdx}, this.value)" />
-              <button type="button" class="step-btn plus" onclick="stepRowKg('${escapeHtml(ex.id)}', ${rIdx}, 2.5)">+</button>
-            </div>
+            <input type="number" step="0.5" min="0" inputmode="decimal" class="cell-input"
+              style="width: 72px;"
+              value="${escapeHtml(row.kg)}"
+              placeholder="kg"
+              onchange="updateRowKg('${escapeHtml(ex.id)}', ${rIdx}, this.value)" />
           </td>
           <td>
             <span style="font-weight: 700;">${escapeHtml(row.repTarget)}</span>
@@ -767,15 +764,6 @@ function renderActiveSessionPage() {
       </div>
     `;
   }).join("");
-}
-
-function stepRowKg(exId, rowIdx, delta) {
-  const rows = state.sessionRowsByEx[exId];
-  if (!rows || !rows[rowIdx]) return;
-  const cur = parseFloat(rows[rowIdx].kg) || 0;
-  const next = Math.max(0, Math.round((cur + delta) * 10) / 10);
-  rows[rowIdx].kg = next;
-  renderActiveSessionPage();
 }
 
 function updateRowKg(exId, rowIdx, val) {
